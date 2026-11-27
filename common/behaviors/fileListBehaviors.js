@@ -9,9 +9,9 @@ import {
   DeleteFile,
 } from '../../api/file'
 import { behavior as computedBehavior } from 'miniprogram-computed';
+import dayjs from 'dayjs';
 import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
-import timeFormat from '../../utils/timeFormat';
 import { FILE_UPLOAD_SUCCESS } from '../events';
 import { uploadFile } from '../../utils/request';
 
@@ -348,8 +348,7 @@ export default Behavior({
       if (!fileRealName) {
         // 扩展名，包含.
         const extName = getFileExtension(tempFilePath)
-        const current = new Date()
-        fileRealName = `${timeFormat(current.getTime(), 'yyyy-mm-dd_hhMMss')}_${md5Hex.substring(0, 4)}${extName}`
+        fileRealName = `${dayjs().format('YYYY-MM-DD_HHmmss')}_${md5Hex.substring(0, 4)}${extName}`
       }
       const checkMd5Result = await CheckMd5({ md5Hex })
       if (checkMd5Result.data === 20033) { // 不存在该MD5值
