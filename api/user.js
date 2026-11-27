@@ -39,10 +39,6 @@ export const GetDetail = params => {
 
 export const uploadAvatarAction = `${BASE_API}/user/uploadAvatar`
 
-export const updatePassword = params => {
-  return post('user/updatePassword', params)
-}
-
 export const updateUserInfo = params => {
   return postJSON('user/update', params)
 }

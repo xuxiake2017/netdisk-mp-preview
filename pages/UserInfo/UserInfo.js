@@ -1,11 +1,8 @@
 import { behavior as computedBehavior } from 'miniprogram-computed';
 import { styleObj2StyleStr } from '../../utils/util';
-import { encode } from '../../utils/encryptUtil';
-import test from '../../utils/test';
 import {
   GetDetail,
   uploadAvatarAction,
-  updatePassword,
   updateUserInfo,
 } from '../../api/user';
 import { getToken } from '../../conf/index';
@@ -13,20 +10,6 @@ import Toast from '../../common/behaviors/Toast';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 
 const app = getApp()
-const {
-  password: passwordTest,
-} = test
-
-const updatePasswordHandler = async (params) => {
-  try {
-    const res = await updatePassword(params)
-    Toast.success('密码修改成功！')
-    return true
-  } catch (error) {
-    Toast(error.msg || '密码修改失败！')
-    return false
-  }
-}
 
 const updateHandler = async (params) => {
   try {
@@ -46,12 +29,8 @@ Component({
   ],
   data: {
     customNavHeight: 0,
-    modifyDialogTitle: '修改昵称',
     modifyDialogShow: false,
-    modifyDialogAction: '',
     fieldValue: '',
-    newPassword: '',
-    repeatPassword: '',
     userInfo: {},
   },
   computed: {
@@ -72,56 +51,15 @@ Component({
         customNavHeight: statusBarHeight + navBarHeight
       })
     },
-    async onDialogConfirm () {
-      const {
-        fieldValue,
-        newPassword,
-        repeatPassword,
-      } = this.data
-      switch (this.data.modifyDialogAction) {
-        case 'updateNickName':
-          if (!fieldValue) {
-            Toast('请输入昵称！')
-            return
-          }
-          this.setData({
-            'userInfo.nickName': fieldValue,
-            modifyDialogShow: false,
-          })
-          break
-        case 'updatePassword':
-          if (!newPassword) {
-            Toast('请输入新密码！')
-            return
-          }
-          if (!repeatPassword) {
-            Toast('请确认密码！')
-            return
-          }
-          if (newPassword !== repeatPassword) {
-            Toast('两次输入密码不一致！')
-            return
-          }
-          if (!passwordTest(newPassword)) {
-            Toast('密码应为数字、大小写字母以及特殊字符')
-            return
-          }
-          if (newPassword.length < 6) {
-            Toast('密码长度不能小于6位')
-            return
-          }
-          const params = {
-            newPassword: encode(newPassword),
-            repeatPassword: encode(repeatPassword),
-          }
-          const res = await updatePasswordHandler(params)
-          if (res) {
-            this.setData({
-              modifyDialogShow: false,
-            })
-          }
-          break
+    onDialogConfirm () {
+      if (!this.data.fieldValue) {
+        Toast('请输入昵称！')
+        return
       }
+      this.setData({
+        'userInfo.nickName': this.data.fieldValue,
+        modifyDialogShow: false,
+      })
     },
     onDialogCancel () {
       this.setData({
@@ -191,18 +129,7 @@ Component({
     updateNickName () {
       this.setData({
         fieldValue: this.data.userInfo.nickName,
-        modifyDialogTitle: '修改昵称',
         modifyDialogShow: true,
-        modifyDialogAction: 'updateNickName',
-      })
-    },
-    updatePassword () {
-      this.setData({
-        modifyDialogTitle: '修改密码',
-        modifyDialogShow: true,
-        modifyDialogAction: 'updatePassword',
-        newPassword: '',
-        repeatPassword: '',
       })
     },
     async onSubmit () {
