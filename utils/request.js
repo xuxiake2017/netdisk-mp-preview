@@ -5,6 +5,14 @@ const {
   BASE_API,
 } = CONFIG
 
+const handleAuthExpired = () => {
+  if (GlobalStore.data.isAuth !== false) {
+    Toast.error('登录失效')
+  }
+  GlobalStore.data.isAuth = false
+  GlobalStore.update()
+}
+
 const request = async (url, method, data = {}, options = {}) => {
 
   const token = await getToken()
@@ -38,9 +46,7 @@ const request = async (url, method, data = {}, options = {}) => {
         if (res.data.code === 20000) {
           resolve(res.data)
         } else if (res.data.code === 41000) {
-          Toast.error('登录失效')
-          GlobalStore.data.isAuth = false
-          GlobalStore.update()
+          handleAuthExpired()
           reject(res.data)
         } else {
           reject(res.data)
@@ -65,6 +71,68 @@ export const postJSON = async (url, data) => {
     header: {
       'content-type': 'application/json',
       'X-Token': token
+    }
+  })
+}
+
+export const uploadFile = async (url, options = {}) => {
+  const token = await getToken()
+  const {
+    header = {},
+    onTask,
+    ...uploadOptions
+  } = options
+
+  return new Promise((resolve, reject) => {
+    const task = wx.uploadFile({
+      timeout: 60000,
+      ...uploadOptions,
+      url,
+      header: {
+        ...header,
+        'X-Token': token,
+      },
+      success: (res) => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          reject({
+            code: res.statusCode,
+            msg: `上传失败（${res.statusCode}）`,
+          })
+          return
+        }
+
+        let result
+        try {
+          result = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+        } catch (error) {
+          reject({ msg: '服务端返回格式异常', cause: error })
+          return
+        }
+
+        if (!result) {
+          reject({ msg: '服务端返回了空响应' })
+        } else if (result.code === 20000) {
+          resolve(result)
+        } else if (result.code === 41000) {
+          handleAuthExpired()
+          reject({
+            ...result,
+            handled: true,
+          })
+        } else {
+          reject(result)
+        }
+      },
+      fail: (error) => {
+        reject({
+          ...error,
+          msg: error.errMsg || '文件上传失败',
+        })
+      },
+    })
+
+    if (typeof onTask === 'function') {
+      onTask(task)
     }
   })
 }

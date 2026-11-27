@@ -16,5 +16,9 @@
     "navigationBarTitleText": "Weixin",
     "navigationBarTextStyle": "black"
   },
+  "networkTimeout": {
+    "request": 60000,
+    "uploadFile": 60000
+  },
   "sitemapLocation": "sitemap.json"
 }

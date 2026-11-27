@@ -11,11 +11,18 @@ import {
 import { behavior as computedBehavior } from 'miniprogram-computed';
 import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
-import { getToken } from '../../conf/index';
 import timeFormat from '../../utils/timeFormat';
 import { FILE_UPLOAD_SUCCESS } from '../events';
+import { uploadFile } from '../../utils/request';
 
 const app = getApp()
+const fileSystemManager = wx.getFileSystemManager()
+const UPLOAD_CONCURRENCY = 3
+
+const getFileExtension = filePath => {
+  const match = filePath.match(/\.[^./\\]+$/)
+  return match ? match[0] : ''
+}
 
 const fileOptionsDir = [
   {
@@ -327,91 +334,111 @@ export default Behavior({
      * @param {String} fileRealName 文件名
      */
     async checkMd5Wrap (tempFilePath, fileRealName = '') {
-      try {
-        const {
-          digest: md5Hex,
-          size: fileSize,
-        } = await new Promise((resolve, reject) => {
-          wx.getFileInfo({
-            filePath: tempFilePath,
-            success: resolve,
-            fail: reject,
-          })
+      const {
+        digest: md5Hex,
+        size: fileSize,
+      } = await new Promise((resolve, reject) => {
+        fileSystemManager.getFileInfo({
+          filePath: tempFilePath,
+          digestAlgorithm: 'md5',
+          success: resolve,
+          fail: reject,
         })
-        if (!fileRealName) {
-          // 扩展名，包含.
-          const extName = tempFilePath.substring(tempFilePath.lastIndexOf('.'), tempFilePath.length)
-          const current = new Date()
-          fileRealName = `${timeFormat(current.getTime(), 'yyyy-mm-dd_hhMMss')}_${md5Hex.substring(0, 4)}${extName}`
+      })
+      if (!fileRealName) {
+        // 扩展名，包含.
+        const extName = getFileExtension(tempFilePath)
+        const current = new Date()
+        fileRealName = `${timeFormat(current.getTime(), 'yyyy-mm-dd_hhMMss')}_${md5Hex.substring(0, 4)}${extName}`
+      }
+      const checkMd5Result = await CheckMd5({ md5Hex })
+      if (checkMd5Result.data === 20033) { // 不存在该MD5值
+        const formData = {
+          md5Hex,
+          parentId: this.data.filters.parentId,
+          lastModifiedDate: new Date().getTime(),
+          fileRealName
         }
-        const checkMd5Result = await CheckMd5({ md5Hex })
-        if (checkMd5Result.data === 20033) { // 不存在该MD5值
-          const formData = {
-            md5Hex,
-            parentId: this.data.filters.parentId,
-            lastModifiedDate: new Date().getTime(),
-            fileRealName
-          }
-          const token = await getToken()
-          const header = {
-            'X-Token': token
-          }
-          await new Promise((resolve, reject) => {
-            wx.uploadFile({
-              url: fileUploadAction,
-              filePath: tempFilePath,
-              name: 'file',
-              formData,
-              header,
-              success: res => {
-                try {
-                  const result = JSON.parse(res.data)
-                  if (result.code === 20000) {
-                    resolve()
-                  } else {
-                    reject(result)
-                  }
-                } catch (error) {
-                  reject(error)
-                }
-              },
-              fail: reject,
-            })
-          })
-        } else if (checkMd5Result.data === 20034) { // 存在该MD5值
-          const params = {
-            md5Hex,
-            fileSize,
-            parentId: this.data.filters.parentId,
-            fileRealName
-          }
-          await UploadMD5(params)
+        await uploadFile(fileUploadAction, {
+          filePath: tempFilePath,
+          name: 'file',
+          formData,
+        })
+      } else if (checkMd5Result.data === 20034) { // 存在该MD5值
+        const params = {
+          md5Hex,
+          fileSize,
+          parentId: this.data.filters.parentId,
+          fileRealName
         }
-        return true
-      } catch (error) {
-        console.log(error);
-        this.$hideLoading()
-        this.$toast(error.msg || error.message || '文件上传失败！')
-        return false
+        await UploadMD5(params)
+      } else {
+        const error = new Error(`无法识别的 MD5 检查状态：${checkMd5Result.data}`)
+        error.code = 'UNKNOWN_MD5_STATUS'
+        throw error
+      }
+      return true
+    },
+    async uploadFiles (files) {
+      if (!files.length) {
+        this.$toast('请选择文件！')
+        return
+      }
+
+      await this.$showLoading('上传中')
+      const results = new Array(files.length)
+      let nextIndex = 0
+
+      const worker = async () => {
+        while (nextIndex < files.length) {
+          const currentIndex = nextIndex
+          nextIndex += 1
+          const file = files[currentIndex]
+          try {
+            await this.checkMd5Wrap(file.path, file.name)
+            results[currentIndex] = {
+              success: true,
+              file,
+            }
+          } catch (error) {
+            console.error('upload file failed:', file.name || file.path, error)
+            results[currentIndex] = {
+              success: false,
+              file,
+              error,
+            }
+          }
+        }
+      }
+
+      const workerCount = Math.min(UPLOAD_CONCURRENCY, files.length)
+      await Promise.all(Array.from({ length: workerCount }, () => worker()))
+      this.$hideLoading()
+
+      const successCount = results.filter(item => item.success).length
+      const failedResults = results.filter(item => !item.success)
+
+      if (successCount > 0) {
+        app.emitter.emit(FILE_UPLOAD_SUCCESS)
+        this.resetFileList()
+      }
+
+      if (failedResults.length === 0) {
+        this.$toast.success(`成功上传 ${successCount} 个文件`)
+      } else if (failedResults.some(item => item.error && item.error.handled)) {
+        return
+      } else if (successCount > 0) {
+        this.$toast(`成功 ${successCount} 个，失败 ${failedResults.length} 个`)
+      } else {
+        const error = failedResults[0].error || {}
+        this.$toast(error.msg || error.errMsg || error.message || '文件上传失败！')
       }
     },
     uploadImg () {
       wx.chooseImage({
         success: res => {
-          const tempFilePaths = res.tempFilePaths
-          const resset = []
-          tempFilePaths.forEach(tempFilePath => {
-            resset.push(this.checkMd5Wrap(tempFilePath))
-          })
-          this.$showLoading('上传中')
-          Promise.all(resset).then((result) => {
-            if (result.every(item => item)) {
-              this.$hideLoading()
-              this.$toast.success('上传成功！')
-              app.emitter.emit(FILE_UPLOAD_SUCCESS)
-              this.resetFileList()
-            }
-          })
+          const files = res.tempFilePaths.map(path => ({ path }))
+          this.uploadFiles(files)
         }
       })
     },
@@ -430,16 +457,7 @@ export default Behavior({
             maxDuration: 60,
             camera: 'back',
             success: res => {
-              const tempFilePath = res.tempFilePath
-              this.$showLoading('上传中')
-              this.checkMd5Wrap(tempFilePath).then((result) => {
-                if (result) {
-                  this.$hideLoading()
-                  this.$toast.success('上传成功！')
-                  app.emitter.emit(FILE_UPLOAD_SUCCESS)
-                  this.resetFileList()
-                }
-              })
+              this.uploadFiles([{ path: res.tempFilePath }])
             }
           })
           break
@@ -454,28 +472,11 @@ export default Behavior({
             count: 10,
             type: 'all',
             success: res => {
-              const tempFilePaths = res.tempFiles
-              if (tempFilePaths && tempFilePaths.length > 0) {
-                const resset = []
-                tempFilePaths.forEach(({
-                  name,
-                  path,
-                  size,
-                }) => {
-                  resset.push(this.checkMd5Wrap(path, name))
-                })
-                this.$showLoading('上传中')
-                Promise.all(resset).then((result) => {
-                  if (result.every(item => item)) {
-                    this.$hideLoading()
-                    this.$toast.success('上传成功！')
-                    app.emitter.emit(FILE_UPLOAD_SUCCESS)
-                    this.resetFileList()
-                  }
-                })
-              } else {
-                this.$toast('请选择文件！')
-              }
+              const files = (res.tempFiles || []).map(({ name, path }) => ({
+                name,
+                path,
+              }))
+              this.uploadFiles(files)
             }
           })
           break

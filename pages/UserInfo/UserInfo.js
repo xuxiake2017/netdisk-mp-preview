@@ -5,9 +5,9 @@ import {
   uploadAvatarAction,
   updateUserInfo,
 } from '../../api/user';
-import { getToken } from '../../conf/index';
 import Toast from '../../common/behaviors/Toast';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
+import { uploadFile } from '../../utils/request';
 
 const app = getApp()
 
@@ -93,37 +93,18 @@ Component({
       })
     },
     async uploadAvatar (tempFilePath) {
-      const token = await getToken()
-      const header = {
-        'X-Token': token
-      }
       try {
-        const res = await new Promise((resolve, reject) => {
-          wx.uploadFile({
-            url: uploadAvatarAction,
-            filePath: tempFilePath,
-            name: 'file',
-            header,
-            success: res => {
-              try {
-                const result = JSON.parse(res.data)
-                if (result.code === 20000) {
-                  resolve(result)
-                } else {
-                  reject(result)
-                }
-              } catch (error) {
-                reject(error)
-              }
-            },
-            fail: reject,
-          })
+        const res = await uploadFile(uploadAvatarAction, {
+          filePath: tempFilePath,
+          name: 'file',
         })
         this.setData({
           'userInfo.avatar': res.data,
         })
       } catch (error) {
-        this.$toast.error(error.msg || error.errMsg || '头像上传失败！')
+        if (!error.handled) {
+          this.$toast.error(error.msg || error.errMsg || '头像上传失败！')
+        }
       }
     },
     updateNickName () {
