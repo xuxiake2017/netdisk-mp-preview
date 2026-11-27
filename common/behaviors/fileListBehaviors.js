@@ -13,6 +13,7 @@ import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
 import { getToken } from '../../conf/index';
 import timeFormat from '../../utils/timeFormat';
+import { FILE_UPLOAD_SUCCESS } from '../events';
 
 const app = getApp()
 
@@ -407,6 +408,7 @@ export default Behavior({
             if (result.every(item => item)) {
               this.$hideLoading()
               this.$toast.success('上传成功！')
+              app.emitter.emit(FILE_UPLOAD_SUCCESS)
               this.resetFileList()
             }
           })
@@ -434,6 +436,7 @@ export default Behavior({
                 if (result) {
                   this.$hideLoading()
                   this.$toast.success('上传成功！')
+                  app.emitter.emit(FILE_UPLOAD_SUCCESS)
                   this.resetFileList()
                 }
               })
@@ -466,6 +469,7 @@ export default Behavior({
                   if (result.every(item => item)) {
                     this.$hideLoading()
                     this.$toast.success('上传成功！')
+                    app.emitter.emit(FILE_UPLOAD_SUCCESS)
                     this.resetFileList()
                   }
                 })

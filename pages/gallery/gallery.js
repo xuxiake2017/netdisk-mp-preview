@@ -4,10 +4,13 @@ import create from 'mini-stores'
 import { GetImgList } from '../../api/img';
 import GlobalStore from '../../stores/GlobalStore'
 import { device } from '../../conf/index'
+import { FILE_UPLOAD_SUCCESS } from '../../common/events'
 
 const stores = {
   '$data': GlobalStore,
 }
+
+const app = getApp()
 
 create.Component(stores, {
   behaviors: [
@@ -43,6 +46,13 @@ create.Component(stores, {
       this.setData({
         windowWidth: device.windowWidth
       })
+      this.fileUploadSuccessHandler = () => {
+        this.resetImgList()
+      }
+      app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+    },
+    detached () {
+      app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
     }
   },
   methods: {
@@ -68,10 +78,16 @@ create.Component(stores, {
     },
     async resetImgList () {
       this.setData({
-        'pagination.pageNum': 1,
+        pagination: {
+          total: 0,
+          pageNum: 1,
+          pageSize: this.data.pagination.pageSize,
+        },
         imgList: [],
+        allImgs: [],
+        finished: false,
       })
-      await this.GetImgListWrap()
+      return this.GetImgListWrap()
     },
     async GetImgListWrap () {
       const params = {
@@ -98,6 +114,11 @@ create.Component(stores, {
         }
         this.setData({
           imgList: [...this.data.imgList, ...result.data.list],
+          pagination: {
+            pageNum,
+            pageSize,
+            total,
+          },
           loading: false,
           finished,
           allImgs: this.data.allImgs.concat(list_)

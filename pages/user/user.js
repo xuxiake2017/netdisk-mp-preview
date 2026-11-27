@@ -7,10 +7,13 @@ import { USER_STATUS_MAP } from '../../common/constant';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import create from 'mini-stores'
 import GlobalStore from '../../stores/GlobalStore'
+import { FILE_UPLOAD_SUCCESS } from '../../common/events';
 
 const stores = {
   '$data': GlobalStore,
 }
+
+const app = getApp()
 
 create.Component(stores, {
 
@@ -34,6 +37,13 @@ create.Component(stores, {
   lifetimes: {
     attached () {
       this.GetDetailWrap()
+      this.fileUploadSuccessHandler = () => {
+        this.GetDetailWrap()
+      }
+      app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+    },
+    detached () {
+      app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
     }
   },
   methods: {
