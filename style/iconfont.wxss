@@ -15,10 +15,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.icon-xiazai:before {
-  content: "\e62e";
-}
-
 .icon-suijibofang:before {
   content: "\e6a0";
 }

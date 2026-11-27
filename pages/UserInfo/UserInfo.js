@@ -11,7 +11,6 @@ import {
 import { getToken } from '../../conf/index';
 import Toast from '../../common/behaviors/Toast';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
-import { isFileExist, removeFile, removeDir } from '../../utils/wxFile';
 
 const app = getApp()
 const {
@@ -40,8 +39,6 @@ const updateHandler = async (params) => {
   }
 }
 
-const isDir = stats => stats.isDirectory() ? 1 : 0
-
 Component({
   behaviors: [
     computedBehavior,
@@ -56,7 +53,6 @@ Component({
     newPassword: '',
     repeatPassword: '',
     userInfo: {},
-    downloadCacheSize: 0,
   },
   computed: {
     contentStyle: data => {
@@ -221,72 +217,6 @@ Component({
         id,
       }
       updateHandler(params)
-    },
-    async clearDownloadCache () {
-      if (this.data.downloadCacheSize === 0) {
-        this.$toast('无需清除')
-        return
-      }
-      const dirPath = `${wx.env.USER_DATA_PATH}/download`
-      try {
-        await this.$showModal('提示', '确认清除下载缓存？')
-        if (isFileExist(dirPath)) {
-          const fs = wx.getFileSystemManager()
-          fs.stat({
-            path: dirPath,
-            recursive: true,
-            success: async ({ stats }) => {
-              try {
-                if (stats instanceof Array) {
-                  const deleteFileList = stats.filter(item => item.path !== '/')
-                    .sort((a, b) => isDir(a.stats) - isDir(b.stats))
-                  console.log('deleteFileList: ', deleteFileList);
-                  await Promise.all(
-                    deleteFileList.map(item => {
-                      const filePath = `${dirPath}${item.path.startsWith('/') ? '' : '/'}${item.path}`
-                      return item.stats.isDirectory() ? removeDir(filePath) : removeFile(filePath)
-                    })
-                  )
-                }
-                this.getDownloadCacheSize()
-                this.$toast.success('清除成功')
-              } catch (error) {
-                console.log(error);
-                this.$toast.error('清除失败')
-              }
-            }
-          })
-        }
-      } catch (error) {
-      }
-    },
-    getDownloadCacheSize () {
-      const dirPath = `${wx.env.USER_DATA_PATH}/download`
-      if (isFileExist(dirPath)) {
-        const fs = wx.getFileSystemManager()
-        fs.stat({
-          path: dirPath,
-          recursive: true,
-          success: ({ stats }) => {
-            if (stats instanceof Array) {
-              const downloadCacheSize = stats.reduce((previousValue, currentValue) => {
-                return previousValue + (currentValue.stats.isDirectory() ? 0 : currentValue.stats.size)
-              }, 0)
-              this.setData({
-                downloadCacheSize,
-              })
-            } else {
-              this.setData({
-                downloadCacheSize: 0,
-              })
-            }
-          }
-        })
-      } else {
-        this.setData({
-          downloadCacheSize: 0,
-        })
-      }
     }
   },
   lifetimes: {
@@ -296,7 +226,6 @@ Component({
         this.uploadAvatar(tempFilePath)
       }
       app.emitter.on('avatarCropperOver', this.avatarCropperOverHandler)
-      this.getDownloadCacheSize()
     },
     detached () {
       if (this.avatarCropperOverHandler) {

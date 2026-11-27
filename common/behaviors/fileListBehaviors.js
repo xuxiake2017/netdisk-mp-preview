@@ -7,14 +7,12 @@ import {
   UploadMD5,
   fileUploadAction,
   DeleteFile,
-  fileDownloadAction,
 } from '../../api/file'
 import { behavior as computedBehavior } from 'miniprogram-computed';
 import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
 import { getToken } from '../../conf/index';
 import timeFormat from '../../utils/timeFormat';
-import { isFileExist, mkDir } from '../../utils/wxFile';
 
 const app = getApp()
 
@@ -33,14 +31,6 @@ const fileOptionsDir = [
     name: '移动',
     icon: 'icon-move',
     value: 'move'
-  },
-]
-const fileOptionsFile = [
-  ...fileOptionsDir,
-  {
-    name: '下载',
-    icon: 'icon-xiazai',
-    value: 'download'
   },
 ]
 export default Behavior({
@@ -158,8 +148,7 @@ export default Behavior({
       this.setData({
         show: true,
         optFile,
-        fileOptions: optFile.isDir === app.globalData.FILE_TYPE.FILE_TYPE_OF_DIR ?
-          fileOptionsDir : fileOptionsFile
+        fileOptions: fileOptionsDir
       })
     },
     // 文件操作对话框关闭
@@ -191,106 +180,7 @@ export default Behavior({
             url: '/pages/fileMove/fileMove'
           })
           break
-        case 'download':
-          this.downloadFileWrap()
-          break
       }
-    },
-    openFile (filePath) {
-      const {
-        fileType
-      } = this.data.optFile
-      switch(fileType) {
-        case app.globalData.FILE_TYPE.FILE_TYPE_OF_PIC: // 图片
-          wx.previewImage({
-            urls: [
-              filePath
-            ],
-            showmenu: true,
-          })
-          break
-        case app.globalData.FILE_TYPE.FILE_TYPE_OF_VIDEO: // 视频
-          wx.previewMedia({
-            sources: [
-              {
-                url: filePath,
-                type: 'video',
-              }
-            ],
-            showmenu: true,
-          })
-          break
-        default:
-          wx.openDocument({
-            filePath,
-            showMenu: true,
-          })
-      }
-    },
-    async downloadFileWrap () {
-      const {
-        filePath,
-        fileName,
-      } = this.data.optFile
-      const filePathFull = `${wx.env.USER_DATA_PATH}/download${filePath}${fileName}`
-      if (isFileExist(filePathFull)) {
-        try {
-          await this.$showModal('提示', '该文件已存在是否重新下载？')
-          this.downloadFile()
-        } catch (error) {
-          this.openFile(filePathFull)
-        }
-      } else {
-        this.downloadFile()
-      }
-    },
-    async downloadFile () {
-      this.$showLoading('下载中')
-      const token = await getToken()
-      const header = {
-        'X-Token': token
-      }
-      const {
-        filePath,
-        fileName,
-        key,
-      } = this.data.optFile
-      const filePathFull = `${wx.env.USER_DATA_PATH}/download${filePath}${fileName}`
-      this.downloadTask = wx.downloadFile({
-        url: `${fileDownloadAction}?fileKey=${key}`,
-        header,
-        success: (res) => {
-          if (res.statusCode !== 200) {
-            this.$hideLoading()
-            this.$toast.error(`下载失败（${res.statusCode}）`)
-            return
-          }
-          try {
-            const fileManager = wx.getFileSystemManager()
-            mkDir(`${wx.env.USER_DATA_PATH}/download${filePath}`)
-            fileManager.saveFile({
-              tempFilePath: res.tempFilePath,
-              filePath: filePathFull,
-              success: () => {
-                this.$hideLoading()
-                this.$toast.success('下载成功')
-                this.openFile(filePathFull)
-              },
-              fail: () => {
-                this.$hideLoading()
-                this.$toast.error('下载失败')
-              }
-            })
-          } catch (error) {
-            this.$hideLoading()
-            this.$toast.error(error.message || '下载失败')
-          }
-        },
-        fail: (error) => {
-          this.$hideLoading()
-          this.$toast.error(error.errMsg || '下载失败')
-        },
-      })
     },
     // 文件点击事件处理
     onFileClick (event) {
@@ -610,13 +500,5 @@ export default Behavior({
         fileName: ''
       })
     },
-  },
-  lifetimes: {
-    detached () {
-      if (this.downloadTask) {
-        this.downloadTask.abort()
-        wx.hideLoading()
-      }
-    }
   }
 })
