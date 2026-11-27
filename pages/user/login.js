@@ -52,7 +52,8 @@ Component({ // 使用 Component 构造器构造页面
     loginAndRegisterParam: {
       uuid: ''
     },
-    timer: null
+    timer: null,
+    loginLoading: false,
   },
 
   methods: {
@@ -64,6 +65,9 @@ Component({ // 使用 Component 构造器构造页面
 
     // 登录注册
     login () {
+      if (this.data.loginLoading) {
+        return
+      }
       if (!this.data.phone) {
         this.$toast('请输入手机号码！')
         return
@@ -80,6 +84,9 @@ Component({ // 使用 Component 构造器构造页面
         this.$toast('短信验证码为4位数字！')
         return
       }
+      this.setData({
+        loginLoading: true,
+      })
       if (Object.keys(this.data.userInfo).length === 0) {
         wx.getUserProfile({
           desc: '用于完善用户信息', // 声明获取用户个人信息后的用途，后续会展示在弹窗中，请谨慎填写
@@ -92,6 +99,9 @@ Component({ // 使用 Component 构造器构造页面
             this.loginAndRegister()
           },
           fail: (err) => {
+            this.setData({
+              loginLoading: false,
+            })
             this.$toast('您拒绝了授权')
           }
         })
@@ -121,15 +131,33 @@ Component({ // 使用 Component 构造器构造页面
               setTimeout(() => {
                 wx.reLaunch({
                   url: '/pages/IndexPage/IndexPage',
+                  fail: (error) => {
+                    this.setData({
+                      loginLoading: false,
+                    })
+                    this.$toast(error.errMsg || '页面跳转失败！')
+                  },
                 })
               }, 500)
             } catch (error) {
+              this.setData({
+                loginLoading: false,
+              })
               this.$toast(error.msg || '登录失败！')
             }
           } else {
-            console.log('登录失败！' + res.errMsg)
+            this.setData({
+              loginLoading: false,
+            })
+            this.$toast('登录失败！' + res.errMsg)
           }
-        }
+        },
+        fail: (error) => {
+          this.setData({
+            loginLoading: false,
+          })
+          this.$toast(error.errMsg || '登录失败！')
+        },
       })
     },
     // 获取验证码

@@ -30,6 +30,9 @@
           color="#5679FB"
           size="large"
           icon="wechat"
+          loading="{{ loginLoading }}"
+          disabled="{{ loginLoading }}"
+          loading-text="登录中..."
           bind:click="login"
         >登录</van-button>
       </view>
