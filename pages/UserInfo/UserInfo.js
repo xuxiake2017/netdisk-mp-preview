@@ -171,20 +171,25 @@ Component({
             name: 'file',
             header,
             success: res => {
-              const result = JSON.parse(res.data)
-              if (result.code === 20000) {
-                resolve(result)
-              } else {
-                reject(result)
+              try {
+                const result = JSON.parse(res.data)
+                if (result.code === 20000) {
+                  resolve(result)
+                } else {
+                  reject(result)
+                }
+              } catch (error) {
+                reject(error)
               }
-            }
+            },
+            fail: reject,
           })
         })
         this.setData({
           'userInfo.avatar': res.data,
         })
       } catch (error) {
-        
+        this.$toast.error(error.msg || error.errMsg || '头像上传失败！')
       }
     },
     updateNickName () {
@@ -287,10 +292,16 @@ Component({
   lifetimes: {
     ready () {
       this.init()
-      app.emitter.on('avatarCropperOver', tempFilePath => {
+      this.avatarCropperOverHandler = tempFilePath => {
         this.uploadAvatar(tempFilePath)
-      })
+      }
+      app.emitter.on('avatarCropperOver', this.avatarCropperOverHandler)
       this.getDownloadCacheSize()
+    },
+    detached () {
+      if (this.avatarCropperOverHandler) {
+        app.emitter.off('avatarCropperOver', this.avatarCropperOverHandler)
+      }
     }
   }
 })

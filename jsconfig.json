@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "checkJs": false,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2017",
+    "types": [
+      "wechat-miniprogram"
+    ]
+  },
+  "exclude": [
+    "node_modules",
+    "miniprogram_npm"
+  ]
+}

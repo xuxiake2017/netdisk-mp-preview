@@ -22,19 +22,28 @@ const request = async (url, method, data = {}, options = {}) => {
       url,
       data,
       ...options,
-      method: 'post',
+      method: method.toUpperCase(),
       success: (res) => {
-        if (res.data) {
-          if (res.data.code === 20000) {
-            resolve(res.data)
-          } else if (res.data.code === 41000) {
-            Toast.error('登录失效')
-            GlobalStore.data.isAuth = false
-            GlobalStore.update()
-            reject(res.data)
-          } else {
-            reject(res.data)
-          }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          reject({
+            code: res.statusCode,
+            msg: `请求失败（${res.statusCode}）`,
+          })
+          return
+        }
+        if (!res.data) {
+          reject({ msg: '服务端返回了空响应' })
+          return
+        }
+        if (res.data.code === 20000) {
+          resolve(res.data)
+        } else if (res.data.code === 41000) {
+          Toast.error('登录失效')
+          GlobalStore.data.isAuth = false
+          GlobalStore.update()
+          reject(res.data)
+        } else {
+          reject(res.data)
         }
       },
       fail: (res) => {
@@ -48,7 +57,7 @@ export const get = (url, data, options) => {
   return request(url, 'get', data, options)
 }
 export const post = (url, data, options) => {
-  return request(url, 'get', data, options)
+  return request(url, 'post', data, options)
 }
 export const postJSON = async (url, data) => {
   const token = await getToken()

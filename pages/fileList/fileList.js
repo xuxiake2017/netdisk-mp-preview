@@ -35,11 +35,16 @@ Component({ // 使用 Component 构造器构造页面
         'filters.parentId': this.data.fileId
       })
       this.getFileList()
-      app.emitter.on(MOVE_FILE_SUCCESS, () => {
+      this.moveFileSuccessHandler = () => {
         const moveOptFile = app.globalData.moveOptFile
-        if (moveOptFile.parentId === this.data.fileId)
-        this.resetFileList()
-      })
+        if (moveOptFile.parentId === this.data.fileId) {
+          this.resetFileList()
+        }
+      }
+      app.emitter.on(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
+    },
+    onUnload () {
+      app.emitter.off(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
     },
     // 触底
     onReachBottom() {

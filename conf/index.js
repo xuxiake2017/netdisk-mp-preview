@@ -1,22 +1,22 @@
 const CONFIG = {
-  BASE_API: 'http://localhost:8080/netdisk',
+  BASE_API: 'http://192.168.5.189:8282/netdisk',
   token: '',
   appid: 'wx14b170f0e0445918',
   version: 'v2.0.3'
 }
 export const getToken = () => {
-  return new Promise((resolve, reject) => {
-    if (CONFIG.token) {
-      resolve(CONFIG.token)
-    }
+  if (CONFIG.token) {
+    return Promise.resolve(CONFIG.token)
+  }
+  return new Promise((resolve) => {
     wx.getStorage({
       key: 'X-Token',
-      complete: (res) => {
-        CONFIG.token = res.data ? res.data : ''
+      success: (res) => {
+        CONFIG.token = res.data || ''
         resolve(CONFIG.token)
-      }
+      },
+      fail: () => resolve(''),
     })
-
   })
 }
 
@@ -26,9 +26,8 @@ export const setToken = (token) => {
     wx.setStorage({
       key: "X-Token",
       data: token,
-      complete: () => {
-        resolve()
-      }
+      success: resolve,
+      fail: reject,
     })
   })
   

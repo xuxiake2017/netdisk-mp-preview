@@ -228,6 +228,7 @@ Component({
         _audioContext: innerAudioContext
       })
       innerAudioContext.autoplay = this.data.autoplay
+      innerAudioContext.volume = this.data.volumeCurrent / 10
 
       const currentAudio = this.data.audio[this.data.currentIndex]
       wx.setNavigationBarTitle({
@@ -316,13 +317,13 @@ Component({
     playNext () {
       switch (this.data.loopModeCurrent) {
         case 'sequence':
-          if (this.data.currentIndex > 0) {
+          if (this.data.currentIndex < this.data.audio.length - 1) {
             this.setData({
-              currentIndex: this.data.currentIndex - 1
+              currentIndex: this.data.currentIndex + 1
             })
           } else {
             this.setData({
-              currentIndex: this.data.audio.length - 1
+              currentIndex: 0
             })
           }
           break
@@ -382,6 +383,9 @@ Component({
     },
     // 计算索引
     _calcIndex () {
+      if (this.data.audio.length <= 1) {
+        return 0
+      }
       const index = Number.parseInt(Math.random() * this.data.audio.length)
       if (this.data._randomList.includes(index) || index === this.data.currentIndex) {
         return this._calcIndex()

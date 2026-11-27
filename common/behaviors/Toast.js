@@ -17,15 +17,14 @@ const Toast = function (options) {
 
 const methods = ['success', 'error']
 
-const prototype = Object.getPrototypeOf(Toast)
-
 methods.forEach(type => {
-  prototype[type] = options => {
+  Toast[type] = options => {
     if (typeof options === 'string') {
       options = {
         title: options
       }
     }
+    options = options || {}
     options.icon = type
     return Toast(options)
   }

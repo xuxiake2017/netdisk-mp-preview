@@ -77,7 +77,7 @@ Page({
     })
   },
   getCropperImage() {
-    this.wecropper.getCropperImage((tempFilePath) => {
+    this.cropper.getCropperImage((tempFilePath) => {
       // tempFilePath 为裁剪后的图片临时路径
       if (tempFilePath) {
         // wx.previewImage({

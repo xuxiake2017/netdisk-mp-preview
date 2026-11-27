@@ -84,15 +84,22 @@ create.Component(stores, {
         this.setOrderByIndex()
         this.getFileList()
       }
-      app.emitter.once(AUTO_LOGIN_COMPLATE, () => {
+      this.autoLoginCompleteHandler = () => {
         this.setOrderByIndex()
         this.getFileList()
-      })
-      app.emitter.on(MOVE_FILE_SUCCESS, (parentId) => {
+      }
+      this.moveFileSuccessHandler = (parentId) => {
         const moveOptFile = app.globalData.moveOptFile
-        if (moveOptFile.parentId === -1 || parentId === -1)
-        this.resetFileList()
-      })
+        if (moveOptFile.parentId === -1 || parentId === -1) {
+          this.resetFileList()
+        }
+      }
+      app.emitter.once(AUTO_LOGIN_COMPLATE, this.autoLoginCompleteHandler)
+      app.emitter.on(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
+    },
+    detached () {
+      app.emitter.off(AUTO_LOGIN_COMPLATE, this.autoLoginCompleteHandler)
+      app.emitter.off(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
     }
   },
   

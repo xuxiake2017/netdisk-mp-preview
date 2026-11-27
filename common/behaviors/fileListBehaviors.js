@@ -260,23 +260,35 @@ export default Behavior({
         url: `${fileDownloadAction}?fileKey=${key}`,
         header,
         success: (res) => {
-          if (res.statusCode === 200) {
+          if (res.statusCode !== 200) {
+            this.$hideLoading()
+            this.$toast.error(`下载失败（${res.statusCode}）`)
+            return
+          }
+          try {
             const fileManager = wx.getFileSystemManager()
             mkDir(`${wx.env.USER_DATA_PATH}/download${filePath}`)
             fileManager.saveFile({
               tempFilePath: res.tempFilePath,
               filePath: filePathFull,
-              success: (res) => {
+              success: () => {
                 this.$hideLoading()
                 this.$toast.success('下载成功')
                 this.openFile(filePathFull)
               },
-              fail: err => {
+              fail: () => {
                 this.$hideLoading()
                 this.$toast.error('下载失败')
               }
             })
+          } catch (error) {
+            this.$hideLoading()
+            this.$toast.error(error.message || '下载失败')
           }
+        },
+        fail: (error) => {
+          this.$hideLoading()
+          this.$toast.error(error.errMsg || '下载失败')
         },
       })
     },
@@ -424,24 +436,23 @@ export default Behavior({
      * @param {String} fileRealName 文件名
      */
     async checkMd5Wrap (tempFilePath, fileRealName = '') {
-      const {
-        digest: md5Hex,
-        size: fileSize,
-      } = await new Promise((resolve, reject) => {
-        wx.getFileInfo({
-          filePath: tempFilePath,
-          success: res => {
-            resolve(res)
-          }
-        })
-      })
-      if (!fileRealName) {
-        // 扩展名，包含.
-        const extName = tempFilePath.substring(tempFilePath.lastIndexOf('.'), tempFilePath.length)
-        const current = new Date()
-        fileRealName = `${timeFormat(current.getTime(), 'yyyy-mm-dd_hhMMss')}_${md5Hex.substring(0, 4)}${extName}`
-      }
       try {
+        const {
+          digest: md5Hex,
+          size: fileSize,
+        } = await new Promise((resolve, reject) => {
+          wx.getFileInfo({
+            filePath: tempFilePath,
+            success: resolve,
+            fail: reject,
+          })
+        })
+        if (!fileRealName) {
+          // 扩展名，包含.
+          const extName = tempFilePath.substring(tempFilePath.lastIndexOf('.'), tempFilePath.length)
+          const current = new Date()
+          fileRealName = `${timeFormat(current.getTime(), 'yyyy-mm-dd_hhMMss')}_${md5Hex.substring(0, 4)}${extName}`
+        }
         const checkMd5Result = await CheckMd5({ md5Hex })
         if (checkMd5Result.data === 20033) { // 不存在该MD5值
           const formData = {
@@ -462,13 +473,18 @@ export default Behavior({
               formData,
               header,
               success: res => {
-                const result = JSON.parse(res.data)
-                if (result.code === 20000) {
-                  resolve()
-                } else {
-                  reject(result)
+                try {
+                  const result = JSON.parse(res.data)
+                  if (result.code === 20000) {
+                    resolve()
+                  } else {
+                    reject(result)
+                  }
+                } catch (error) {
+                  reject(error)
                 }
-              }
+              },
+              fail: reject,
             })
           })
         } else if (checkMd5Result.data === 20034) { // 存在该MD5值

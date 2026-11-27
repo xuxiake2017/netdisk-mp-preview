@@ -89,8 +89,9 @@ Component({ // 使用 Component 构造器构造页面
         })
       }).catch((err) => {
         this.setData({
-          loading: true
+          loading: false
         })
+        this.$toast(err.msg || '文件夹加载失败！')
       });
     },
     onFileClick (e) {

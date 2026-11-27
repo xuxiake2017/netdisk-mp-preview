@@ -106,9 +106,13 @@ Component({
       })
       this.setHistoryList(this.data.searchContent)
       const res = await this.resetFileList()
-      this.setData({
-        searchResult: res.data.pageInfo.total
-      })
+      if (res) {
+        this.setData({
+          searchResult: res.data.pageInfo.total
+        })
+      } else {
+        this.$toast('搜索失败，请稍后重试')
+      }
     },
     // 获取搜索列表
     getHistoryList () {
