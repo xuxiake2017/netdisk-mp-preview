@@ -49,7 +49,9 @@ App({
         GlobalStore.data.isAuth = true
       } catch (error) {
         wx.hideLoading()
-        this.$toast(error.msg || '登录失败！')
+        if (!error.handled) {
+          this.$toast(error.msg || '登录失败！')
+        }
         GlobalStore.data.isAuth = false
       } finally {
         wx.hideLoading()

@@ -1,16 +1,52 @@
-import CONFIG, { getToken } from '../conf/index';
+import CONFIG, { getToken, setToken } from '../conf/index';
 import GlobalStore from '../stores/GlobalStore';
 import Toast from '../common/behaviors/Toast';
 const {
   BASE_API,
 } = CONFIG
 
+let authRedirecting = false
+
+const redirectToHome = () => {
+  if (authRedirecting) {
+    return
+  }
+
+  const pages = getCurrentPages()
+  const currentPage = pages[pages.length - 1]
+  if (!currentPage ||
+    currentPage.route === 'pages/IndexPage/IndexPage' ||
+    currentPage.route === 'pages/user/login') {
+    return
+  }
+
+  authRedirecting = true
+  wx.reLaunch({
+    url: '/pages/IndexPage/IndexPage',
+    complete: () => {
+      authRedirecting = false
+    },
+  })
+}
+
 const handleAuthExpired = () => {
   if (GlobalStore.data.isAuth !== false) {
     Toast.error('登录失效')
   }
+  setToken('').catch(() => {})
   GlobalStore.data.isAuth = false
   GlobalStore.update()
+  redirectToHome()
+}
+
+const createAuthExpiredError = (data = {}) => {
+  const detail = data && typeof data === 'object' ? data : {}
+  return {
+    ...detail,
+    code: detail.code || 401,
+    msg: detail.msg || '登录失效',
+    handled: true,
+  }
 }
 
 const request = async (url, method, data = {}, options = {}) => {
@@ -32,6 +68,11 @@ const request = async (url, method, data = {}, options = {}) => {
       ...options,
       method: method.toUpperCase(),
       success: (res) => {
+        if (res.statusCode === 401) {
+          handleAuthExpired()
+          reject(createAuthExpiredError(res.data))
+          return
+        }
         if (res.statusCode < 200 || res.statusCode >= 300) {
           reject({
             code: res.statusCode,
@@ -47,7 +88,7 @@ const request = async (url, method, data = {}, options = {}) => {
           resolve(res.data)
         } else if (res.data.code === 41000) {
           handleAuthExpired()
-          reject(res.data)
+          reject(createAuthExpiredError(res.data))
         } else {
           reject(res.data)
         }
@@ -93,6 +134,11 @@ export const uploadFile = async (url, options = {}) => {
         'X-Token': token,
       },
       success: (res) => {
+        if (res.statusCode === 401) {
+          handleAuthExpired()
+          reject(createAuthExpiredError())
+          return
+        }
         if (res.statusCode < 200 || res.statusCode >= 300) {
           reject({
             code: res.statusCode,
@@ -115,10 +161,7 @@ export const uploadFile = async (url, options = {}) => {
           resolve(result)
         } else if (result.code === 41000) {
           handleAuthExpired()
-          reject({
-            ...result,
-            handled: true,
-          })
+          reject(createAuthExpiredError(result))
         } else {
           reject(result)
         }
