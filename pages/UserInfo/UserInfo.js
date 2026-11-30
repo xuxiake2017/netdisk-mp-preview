@@ -102,6 +102,7 @@ Component({
         this.setData({
           'userInfo.avatar': res.data,
         })
+        this.$toast.success('头像修改成功！')
         app.emitter.emit(USER_INFO_UPDATED)
       } catch (error) {
         if (!error.handled) {
