@@ -20,7 +20,15 @@
         showRight
         model:value="{{ smsCaptcha }}"
       >
-        <van-button slot="right" plain size="small" color="#5679FB" bind:click="getCaptcha">
+        <van-button
+          slot="right"
+          plain
+          size="small"
+          color="#5679FB"
+          loading="{{ captchaLoading }}"
+          disabled="{{ captchaLoading || showCountDown }}"
+          bind:click="getCaptcha"
+        >
           {{ showCountDown ? countDownTime + '秒' : '获取验证码' }}
         </van-button>
       </login-field>

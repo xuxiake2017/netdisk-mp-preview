@@ -33,33 +33,31 @@ App({
   }),
   onLaunch: async function () {
     this.$toast = Toast
-    const { code, errMsg } = await wx.login()
-    if (code) {
+    try {
+      const { code, errMsg } = await wx.login()
+      if (!code) {
+        throw new Error(errMsg || '登录失败！')
+      }
       const params = {
         code,
       }
       wx.showLoading({
         title: '加载中',
       })
-      try {
-        this.globalData.orderBy = await this.getOrderBy()
-        const { data: token } = await AutoLogin(params)
-        await setToken(token)
-        this.emitter.emit(AUTO_LOGIN_COMPLATE)
-        GlobalStore.data.isAuth = true
-      } catch (error) {
-        wx.hideLoading()
-        if (!error.handled) {
-          this.$toast(error.msg || '登录失败！')
-        }
-        GlobalStore.data.isAuth = false
-      } finally {
-        wx.hideLoading()
-        this.globalData.inited = true
-        GlobalStore.update()
+      this.globalData.orderBy = await this.getOrderBy()
+      const { data: token } = await AutoLogin(params)
+      await setToken(token)
+      GlobalStore.data.isAuth = true
+      this.emitter.emit(AUTO_LOGIN_COMPLATE)
+    } catch (error) {
+      if (!error.handled) {
+        this.$toast(error.msg || error.errMsg || error.message || '登录失败！')
       }
-    } else {
-      this.$toast('登录失败！' + errMsg)
+      GlobalStore.data.isAuth = false
+    } finally {
+      wx.hideLoading()
+      this.globalData.inited = true
+      GlobalStore.update()
     }
 
     const updateManager = wx.getUpdateManager()

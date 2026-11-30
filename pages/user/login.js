@@ -54,6 +54,8 @@ Component({ // 使用 Component 构造器构造页面
     },
     timer: null,
     loginLoading: false,
+    captchaLoading: false,
+    captchaVerifying: false,
   },
 
   methods: {
@@ -161,7 +163,7 @@ Component({ // 使用 Component 构造器构造页面
       })
     },
     // 获取验证码
-    getCaptcha () {
+    async getCaptcha () {
       if (!this.data.phone) {
         this.$toast('请输入手机号码！')
         return
@@ -173,26 +175,46 @@ Component({ // 使用 Component 构造器构造页面
       if (this.data.showCountDown) {
         return
       }
+      if (this.data.captchaLoading) {
+        return
+      }
       const params = {
         uuid: this.data.verifyCaptcha.uuid
       }
-      this.$showLoading()
-      GetCaptcha(params).then(res => {
-        this.$hideLoading()
+      this.setData({
+        captchaLoading: true,
+      })
+      try {
+        await this.$showLoading()
+        const res = await GetCaptcha(params)
         this.setData({
           verifyCaptcha: res.data,
           dialogShow: true
         })
-      })
+      } catch (error) {
+        this.$toast(error.msg || error.errMsg || '验证码获取失败！')
+      } finally {
+        this.$hideLoading()
+        this.setData({
+          captchaLoading: false,
+        })
+      }
     },
     // 验证验证码
-    verifyCaptcha () {
+    async verifyCaptcha () {
+      if (this.data.captchaVerifying) {
+        return
+      }
       const params = {
         uuid: this.data.verifyCaptcha.uuid,
         captcha: this.data.captcha
       }
-      VerifyCaptcha(params).then(res => {
-        this.sendSMSCaptcha()
+      this.setData({
+        captchaVerifying: true,
+      })
+      try {
+        await VerifyCaptcha(params)
+        await this.sendSMSCaptcha()
         this.startCountDown()
         this.setData({
           dialogShow: false,
@@ -200,12 +222,16 @@ Component({ // 使用 Component 构造器构造页面
           verifyPass: true,
           countDownTime: 60
         })
-      }).catch(err => {
-        this.$toast(err.msg)
+      } catch (error) {
+        this.$toast(error.msg || error.errMsg || '验证码校验失败！')
         setTimeout(() => {
           this.getCaptcha()
         }, 500)
-      })
+      } finally {
+        this.setData({
+          captchaVerifying: false,
+        })
+      }
     },
     onDialogConfirm () {
       this.verifyCaptcha()
@@ -223,11 +249,16 @@ Component({ // 使用 Component 构造器构造页面
     },
     // 开始倒计时
     startCountDown () {
+      if (this.data.timer) {
+        clearInterval(this.data.timer)
+      }
       const timer = setInterval(() => {
-        if (this.data.countDownTime === 0) {
+        if (this.data.countDownTime <= 1) {
           clearInterval(timer)
           this.setData({
-            showCountDown: false
+            showCountDown: false,
+            countDownTime: 60,
+            timer: null,
           })
         } else {
           const time = this.data.countDownTime - 1
@@ -241,7 +272,7 @@ Component({ // 使用 Component 构造器构造页面
       })
     },
     // 发送短信验证码
-    sendSMSCaptcha () {
+    async sendSMSCaptcha () {
       const params = {
         _appid: appid,
         _sign: '',
@@ -250,13 +281,12 @@ Component({ // 使用 Component 构造器构造页面
       }
       const sign = makeSign(params, appid)
       params._sign = sign
-      
-      SendSMSCaptcha(params).then(res => {
-        this.$toast.success(res.msg)
-        this.setData({
-          'loginAndRegisterParam.uuid': res.data
-        })
+      const res = await SendSMSCaptcha(params)
+      this.$toast.success(res.msg)
+      this.setData({
+        'loginAndRegisterParam.uuid': res.data
       })
+      return res
     }
   }
 })

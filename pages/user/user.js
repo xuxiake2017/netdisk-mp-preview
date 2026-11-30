@@ -1,5 +1,4 @@
 import {
-  GetInfo,
   GetDetail,
   Logout
 } from '../../api/user';
@@ -7,7 +6,8 @@ import { USER_STATUS_MAP } from '../../common/constant';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import create from 'mini-stores'
 import GlobalStore from '../../stores/GlobalStore'
-import { FILE_UPLOAD_SUCCESS } from '../../common/events';
+import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS, USER_INFO_UPDATED } from '../../common/events';
+import { setToken } from '../../conf/index';
 
 const stores = {
   '$data': GlobalStore,
@@ -37,13 +37,17 @@ create.Component(stores, {
   lifetimes: {
     attached () {
       this.GetDetailWrap()
-      this.fileUploadSuccessHandler = () => {
+      this.userDataChangedHandler = () => {
         this.GetDetailWrap()
       }
-      app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+      app.emitter.on(FILE_UPLOAD_SUCCESS, this.userDataChangedHandler)
+      app.emitter.on(FILE_DELETE_SUCCESS, this.userDataChangedHandler)
+      app.emitter.on(USER_INFO_UPDATED, this.userDataChangedHandler)
     },
     detached () {
-      app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+      app.emitter.off(FILE_UPLOAD_SUCCESS, this.userDataChangedHandler)
+      app.emitter.off(FILE_DELETE_SUCCESS, this.userDataChangedHandler)
+      app.emitter.off(USER_INFO_UPDATED, this.userDataChangedHandler)
     }
   },
   methods: {
@@ -65,18 +69,19 @@ create.Component(stores, {
     },
     onLogout () {
       this.$showModal('提示', '确认切换账号？').then((result) => {
-        Logout().then((result) => {
+        Logout().then(async () => {
+          await setToken('').catch(() => {})
+          GlobalStore.data.isAuth = false
+          GlobalStore.update()
           setTimeout(() => {
             wx.reLaunch({
               url: '/pages/user/login',
-              success () {
-                GlobalStore.data.isAuth = false
-                GlobalStore.update()
-              }
             })
           }, 500)
         }).catch((err) => {
-          this.$toast('账号切换失败！')
+          if (!err.handled) {
+            this.$toast('账号切换失败！')
+          }
         });
       })
     },

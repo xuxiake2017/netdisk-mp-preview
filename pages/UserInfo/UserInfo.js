@@ -8,6 +8,7 @@ import {
 import Toast from '../../common/behaviors/Toast';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import { uploadFile } from '../../utils/request';
+import { USER_INFO_UPDATED } from '../../common/events';
 
 const app = getApp()
 
@@ -101,6 +102,7 @@ Component({
         this.setData({
           'userInfo.avatar': res.data,
         })
+        app.emitter.emit(USER_INFO_UPDATED)
       } catch (error) {
         if (!error.handled) {
           this.$toast.error(error.msg || error.errMsg || '头像上传失败！')
@@ -124,7 +126,10 @@ Component({
         nickName,
         id,
       }
-      updateHandler(params)
+      const updated = await updateHandler(params)
+      if (updated) {
+        app.emitter.emit(USER_INFO_UPDATED)
+      }
     }
   },
   lifetimes: {

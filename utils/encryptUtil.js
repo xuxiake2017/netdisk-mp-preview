@@ -18,7 +18,7 @@ export const encode = (origin) => {
 
 export const makeSign = (params, secret) => {
   let signStr = ''
-  Object.keys(params).filter(key => key !== '_sign').sort((a, b) => a - b).forEach(key => {
+  Object.keys(params).filter(key => key !== '_sign').sort().forEach(key => {
     signStr += key
     signStr += params[key]
   })

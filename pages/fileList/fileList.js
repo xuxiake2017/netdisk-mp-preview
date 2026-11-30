@@ -35,9 +35,9 @@ Component({ // 使用 Component 构造器构造页面
         'filters.parentId': this.data.fileId
       })
       this.getFileList()
-      this.moveFileSuccessHandler = () => {
+      this.moveFileSuccessHandler = (targetParentId) => {
         const moveOptFile = app.globalData.moveOptFile
-        if (moveOptFile.parentId === this.data.fileId) {
+        if (moveOptFile.parentId === this.data.fileId || targetParentId === this.data.fileId) {
           this.resetFileList()
         }
       }
@@ -48,7 +48,7 @@ Component({ // 使用 Component 构造器构造页面
     },
     // 触底
     onReachBottom() {
-      if(this.data.finished) {
+      if(this.data.finished || this.data.loading) {
         return
       }
       this.setData({

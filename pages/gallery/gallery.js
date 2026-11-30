@@ -4,7 +4,7 @@ import create from 'mini-stores'
 import { GetImgList } from '../../api/img';
 import GlobalStore from '../../stores/GlobalStore'
 import { device } from '../../conf/index'
-import { FILE_UPLOAD_SUCCESS } from '../../common/events'
+import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS } from '../../common/events'
 
 const stores = {
   '$data': GlobalStore,
@@ -46,19 +46,21 @@ create.Component(stores, {
       this.setData({
         windowWidth: device.windowWidth
       })
-      this.fileUploadSuccessHandler = () => {
+      this.fileListChangedHandler = () => {
         this.resetImgList()
       }
-      app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+      app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
+      app.emitter.on(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
     },
     detached () {
-      app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileUploadSuccessHandler)
+      app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
+      app.emitter.off(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
     }
   },
   methods: {
     // 触底
     onScrollToLower () {
-      if(this.data.finished) {
+      if(this.data.finished || this.data.loading) {
         return
       }
       this.setData({
@@ -87,9 +89,15 @@ create.Component(stores, {
         allImgs: [],
         finished: false,
       })
-      return this.GetImgListWrap()
+      return this.GetImgListWrap(true)
     },
-    async GetImgListWrap () {
+    async GetImgListWrap (force = false) {
+      if (this.imgListRequestPending && !force) {
+        return undefined
+      }
+      const requestId = (this.imgListRequestId || 0) + 1
+      this.imgListRequestId = requestId
+      this.imgListRequestPending = true
       const params = {
         ...this.data.pagination
       }
@@ -98,8 +106,10 @@ create.Component(stores, {
       })
       try {
         const result = await GetImgList(params)
+        if (requestId !== this.imgListRequestId) {
+          return undefined
+        }
         const {
-          list,
           pageInfo: {
             pageNum,
             pageSize,
@@ -119,21 +129,41 @@ create.Component(stores, {
             pageSize,
             total,
           },
-          loading: false,
           finished,
           allImgs: this.data.allImgs.concat(list_)
         })
+        return result
       } catch (error) {
+        if (requestId !== this.imgListRequestId) {
+          return undefined
+        }
         this.setData({
-          loading: false,
           finished: true
         })
+        return undefined
+      } finally {
+        if (requestId === this.imgListRequestId) {
+          this.imgListRequestPending = false
+          this.setData({
+            loading: false,
+          })
+        }
       }
     },
     onImgClick (e) {
       const fileKey = e.detail.key
-      const current = this.data.allImgs.find(item => item.key === fileKey).fileOrigin.previewUrl
-      const urls = this.data.allImgs.map(item => item.fileOrigin.previewUrl)
+      const currentImg = this.data.allImgs.find(item => item.key === fileKey)
+      const current = currentImg && currentImg.fileOrigin && currentImg.fileOrigin.previewUrl
+      if (!current) {
+        wx.showToast({
+          title: '图片暂无法预览',
+          icon: 'none',
+        })
+        return
+      }
+      const urls = this.data.allImgs
+        .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
+        .filter(Boolean)
       wx.previewImage({
         current, // 当前显示图片的http链接
         urls, // 需要预览的图片http链接列表

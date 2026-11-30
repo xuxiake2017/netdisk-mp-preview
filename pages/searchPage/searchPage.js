@@ -71,7 +71,7 @@ Component({
      * 页面上拉触底事件的处理函数
      */
     onReachBottom: function () {
-      if(this.data.finished) {
+      if(this.data.finished || this.data.loading) {
         return
       }
       this.setData({
@@ -119,11 +119,23 @@ Component({
       wx.getStorage({
         key: 'SEARCH_HISTORY_LIST',
         success: ({ data }) => {
-          let searchHistoryList = []
-          if (data) {
-            searchHistoryList = JSON.parse(data)
+          if (!data) {
+            return
+          }
+          try {
+            const searchHistoryList = JSON.parse(data)
+            if (!Array.isArray(searchHistoryList)) {
+              wx.removeStorage({
+                key: 'SEARCH_HISTORY_LIST',
+              })
+              return
+            }
             this.setData({
               searchHistoryList
+            })
+          } catch (error) {
+            wx.removeStorage({
+              key: 'SEARCH_HISTORY_LIST',
             })
           }
         }
@@ -131,12 +143,12 @@ Component({
     },
     // 设置搜索列表
     setHistoryList (searchKwd) {
-      let searchHistoryList = this.data.searchHistoryList
+      let searchHistoryList = [...this.data.searchHistoryList]
       // 已存在的搜索记录不保存
       if (searchHistoryList.indexOf(searchKwd) === -1 || searchHistoryList.length === 0) {
         // 最多保存10条搜索历史
-        if (searchHistoryList.length > 10) {
-          searchHistoryList = searchHistoryList.slice(1, searchHistoryList.length)
+        if (searchHistoryList.length >= 10) {
+          searchHistoryList = searchHistoryList.slice(-9)
         }
         searchHistoryList.push(searchKwd)
         this.setData({

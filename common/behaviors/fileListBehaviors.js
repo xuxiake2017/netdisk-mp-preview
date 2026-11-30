@@ -12,7 +12,7 @@ import { behavior as computedBehavior } from 'miniprogram-computed';
 import dayjs from 'dayjs';
 import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
-import { FILE_UPLOAD_SUCCESS } from '../events';
+import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS } from '../events';
 import { uploadFile } from '../../utils/request';
 
 const app = getApp()
@@ -92,7 +92,13 @@ export default Behavior({
   },
   methods: {
     // 获取文件列表
-    async getFileList() {
+    async getFileList(force = false) {
+      if (this.fileListRequestPending && !force) {
+        return undefined
+      }
+      const requestId = (this.fileListRequestId || 0) + 1
+      this.fileListRequestId = requestId
+      this.fileListRequestPending = true
       this.setData({
         loading: true,
         finished: false,
@@ -104,6 +110,9 @@ export default Behavior({
       }
       try {
         const res = await GetFileList(params)
+        if (requestId !== this.fileListRequestId) {
+          return undefined
+        }
         const data = res.data
         const {
           list,
@@ -125,9 +134,6 @@ export default Behavior({
           },
           finished
         })
-        this.setData({
-          loading: false
-        })
         if (this.data.hasOwnProperty('pathname')) {
           this.setData({
             pathname: data.pathname
@@ -135,12 +141,21 @@ export default Behavior({
         }
         return res
       } catch (error) {
+        if (requestId !== this.fileListRequestId) {
+          return undefined
+        }
         console.error(error)
         this.setData({
-          loading: false,
           finished: true
         })
         return undefined
+      } finally {
+        if (requestId === this.fileListRequestId) {
+          this.fileListRequestPending = false
+          this.setData({
+            loading: false,
+          })
+        }
       }
     },
     resetFileList () {
@@ -148,7 +163,7 @@ export default Behavior({
         'pagination.pageNum': 1,
         fileList: [],
       })
-      return this.getFileList()
+      return this.getFileList(true)
     },
     // 对文件进行操作
     fileOptHandler(event) {
@@ -489,6 +504,7 @@ export default Behavior({
         }
         DeleteFile(params).then((result) => {
           this.$toast.success('删除成功！')
+          app.emitter.emit(FILE_DELETE_SUCCESS)
           this.resetFileList()
         }).catch((err) => {
           this.$toast('删除失败！')
