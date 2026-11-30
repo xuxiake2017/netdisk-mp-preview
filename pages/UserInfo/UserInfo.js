@@ -116,15 +116,9 @@ Component({
       })
     },
     async onSubmit () {
-      const {
-        avatar,
-        nickName,
-        id,
-      } = this.data.userInfo
+      const { nickName } = this.data.userInfo
       const params = {
-        avatar,
         nickName,
-        id,
       }
       const updated = await updateHandler(params)
       if (updated) {
