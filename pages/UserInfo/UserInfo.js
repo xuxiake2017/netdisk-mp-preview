@@ -33,6 +33,7 @@ Component({
     modifyDialogShow: false,
     fieldValue: '',
     userInfo: {},
+    avatarUploading: false,
   },
   computed: {
     contentStyle: data => {
@@ -88,12 +89,17 @@ Component({
         
       }
     },
-    onAvatarClick () {
-      wx.navigateTo({
-        url: '/pages/UserInfo/AvatarCropper/AvatarCropper'
-      })
+    async onChooseAvatar (event) {
+      const { avatarUrl } = event.detail
+      if (!avatarUrl || this.data.avatarUploading) {
+        return
+      }
+      await this.uploadAvatar(avatarUrl)
     },
     async uploadAvatar (tempFilePath) {
+      this.setData({
+        avatarUploading: true,
+      })
       try {
         const res = await uploadFile(uploadAvatarAction, {
           filePath: tempFilePath,
@@ -108,6 +114,10 @@ Component({
         if (!error.handled) {
           this.$toast.error(error.msg || error.errMsg || '头像上传失败！')
         }
+      } finally {
+        this.setData({
+          avatarUploading: false,
+        })
       }
     },
     updateNickName () {
@@ -130,15 +140,6 @@ Component({
   lifetimes: {
     ready () {
       this.init()
-      this.avatarCropperOverHandler = tempFilePath => {
-        this.uploadAvatar(tempFilePath)
-      }
-      app.emitter.on('avatarCropperOver', this.avatarCropperOverHandler)
     },
-    detached () {
-      if (this.avatarCropperOverHandler) {
-        app.emitter.off('avatarCropperOver', this.avatarCropperOverHandler)
-      }
-    }
   }
 })

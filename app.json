@@ -6,8 +6,7 @@
     "pages/fileMove/fileMove",
     "pages/searchPage/searchPage",
     "pages/MediaPreview/MediaPreview",
-    "pages/UserInfo/UserInfo",
-    "pages/UserInfo/AvatarCropper/AvatarCropper"
+    "pages/UserInfo/UserInfo"
   ],
   "entryPagePath": "pages/IndexPage/IndexPage",
   "window": {

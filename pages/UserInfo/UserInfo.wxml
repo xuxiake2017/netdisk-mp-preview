@@ -6,16 +6,23 @@
   </view>
   <view class="page-content" style="{{ contentStyle }}">
     <van-cell-group>
-      <van-cell title="头像" custom-class="u-flex" is-link bind:click="onAvatarClick">
-        <van-image
-          round
-          width="50"
-          height="50"
-          fit="cover"
-          src="{{ userInfo.avatar }}"
-          custom-class="avatar"
-        />
-      </van-cell>
+      <button
+        class="avatar-picker"
+        open-type="chooseAvatar"
+        bindchooseavatar="onChooseAvatar"
+        disabled="{{ avatarUploading }}"
+      >
+        <van-cell title="头像" custom-class="u-flex" is-link>
+          <van-image
+            round
+            width="50"
+            height="50"
+            fit="cover"
+            src="{{ userInfo.avatar }}"
+            custom-class="avatar"
+          />
+        </van-cell>
+      </button>
       <van-cell title="昵称" value="{{ userInfo.nickName }}" is-link bind:click="updateNickName" />
       <van-cell title="手机号" value="{{ userInfo.phone || '-' }}" />
       <van-cell title="邮箱" value="{{ userInfo.email || '-' }}" />

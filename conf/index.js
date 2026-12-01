@@ -2,7 +2,7 @@ const CONFIG = {
   BASE_API: 'http://192.168.5.189:8282/netdisk',
   token: '',
   appid: 'wx14b170f0e0445918',
-  version: 'v2.0.3'
+  version: 'v2.0.4'
 }
 export const getToken = () => {
   if (CONFIG.token) {
