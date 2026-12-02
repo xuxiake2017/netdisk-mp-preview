@@ -1,0 +1,25 @@
+<view>
+  <view class="custom-nav">
+    <custom-nav
+      title="{{ albumName }}"
+      show-more="{{ !isAllPhotos }}"
+      bind:on-ready="onNavReady"
+      bind:more="onMore"
+    ></custom-nav>
+  </view>
+  <view class="album-detail-page" style="{{ contentStyle }}">
+    <gallery-item
+      wx:key="index"
+      wx:for="{{ imgList }}"
+      img-obj="{{ item }}"
+      window-width="{{ windowWidth }}"
+      bind:imgclick="onImgClick"
+    ></gallery-item>
+
+    <view wx:if="{{ loading }}" class="album-detail-loading">
+      <van-loading size="45rpx" vertical>加载中...</van-loading>
+    </view>
+    <common-show-empty wx:if="{{ !loading && allImgs.length === 0 }}"></common-show-empty>
+    <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
+  </view>
+</view>

@@ -11,7 +11,7 @@
       <swiper-item class="full-w-h">
         <home wx:if="{{ $data.pageInitialized.home }}" />
       </swiper-item>
-      <swiper-item class="full-w-h" style="overflow-y: auto;">
+      <swiper-item class="full-w-h">
         <gallery wx:if="{{ $data.pageInitialized.gallery }}" />
       </swiper-item>
       <swiper-item class="full-w-h" style="overflow-y: auto;">

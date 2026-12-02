@@ -17,6 +17,10 @@ Component({
     title: {
       type: String,
     },
+    showMore: {
+      type: Boolean,
+      value: false,
+    },
     // 是否使用slot
     $slots: {
       type: Object,
@@ -78,6 +82,9 @@ Component({
       wx.reLaunch({
         url: '/pages/IndexPage/IndexPage'
       })
+    },
+    onMore() {
+      this.triggerEvent('more')
     },
   }
 })

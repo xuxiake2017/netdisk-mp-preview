@@ -1,0 +1,215 @@
+import { GetAlbumDetail, GetImgList } from '../../api/img'
+import { DeleteFile, ReName } from '../../api/file'
+import { device } from '../../conf/index'
+import commonBehaviors from '../../common/behaviors/commonBehaviors'
+import { behavior as computedBehavior } from 'miniprogram-computed'
+import { styleObj2StyleStr } from '../../utils/util'
+import { verifyFileName } from '../../utils/validate'
+import { ALBUM_UPDATED, FILE_DELETE_SUCCESS } from '../../common/events'
+
+const app = getApp()
+
+const mergeImageGroups = (currentGroups, nextGroups) => {
+  const groups = [...currentGroups]
+  nextGroups.forEach(group => {
+    const dateKey = Object.keys(group)[0]
+    const lastGroup = groups[groups.length - 1]
+    const lastDateKey = lastGroup && Object.keys(lastGroup)[0]
+    if (lastDateKey === dateKey) {
+      lastGroup[dateKey] = [...lastGroup[dateKey], ...group[dateKey]]
+    } else {
+      groups.push(group)
+    }
+  })
+  return groups
+}
+
+Component({
+  behaviors: [computedBehavior, commonBehaviors],
+  data: {
+    customNavHeight: 0,
+    isAllPhotos: false,
+    albumId: null,
+    album: null,
+    albumName: '相册详情',
+    imgList: [],
+    allImgs: [],
+    pagination: {
+      total: 0,
+      pageNum: 1,
+      pageSize: 30,
+    },
+    loading: false,
+    finished: false,
+    windowWidth: 375,
+  },
+  computed: {
+    contentStyle: data => styleObj2StyleStr({
+      minHeight: `calc(100vh - ${data.customNavHeight}px)`,
+    }),
+  },
+  methods: {
+    onLoad (options) {
+      const isAllPhotos = options.type === 'all'
+      const albumId = isAllPhotos ? -1 : Number(options.id)
+      if (!isAllPhotos && !Number.isInteger(albumId)) {
+        this.$toast('相册参数错误')
+        wx.navigateBack()
+        return
+      }
+      let albumName = '相册详情'
+      if (options.name) {
+        try {
+          albumName = decodeURIComponent(options.name)
+        } catch (error) {
+          albumName = options.name
+        }
+      }
+      this.setData({
+        isAllPhotos,
+        albumId,
+        albumName,
+        windowWidth: device.windowWidth,
+      })
+      this.loadAlbumDetail(true)
+    },
+    onNavReady (e) {
+      const { statusBarHeight, navBarHeight } = e.detail
+      this.setData({ customNavHeight: statusBarHeight + navBarHeight })
+    },
+    onMore () {
+      if (this.data.isAllPhotos || !this.data.album) return
+      wx.showActionSheet({
+        itemList: ['重命名', '删除相册'],
+        success: ({ tapIndex }) => {
+          if (tapIndex === 0) {
+            this.showRenameModal()
+          } else if (tapIndex === 1) {
+            this.deleteAlbum()
+          }
+        },
+      })
+    },
+    showRenameModal () {
+      wx.showModal({
+        title: '重命名相册',
+        content: this.data.album.name,
+        editable: true,
+        placeholderText: '请输入相册名称',
+        confirmColor: '#6149f6',
+        success: result => {
+          if (result.confirm) this.renameAlbum(result.content)
+        },
+      })
+    },
+    renameAlbum (inputValue) {
+      try {
+        const albumName = (inputValue || '').trim()
+        verifyFileName(albumName)
+        ReName({
+          parentId: this.data.album.parentId,
+          key: this.data.album.key,
+          fileName: albumName,
+          isDir: 0,
+        }).then(() => {
+          this.setData({
+            albumName,
+            'album.name': albumName,
+          })
+          this.$toast.success('相册重命名成功')
+          app.emitter.emit(ALBUM_UPDATED)
+        }).catch(error => this.$toast(error.msg || '相册重命名失败'))
+      } catch (error) {
+        this.$toast(error.message)
+      }
+    },
+    deleteAlbum () {
+      this.$showModal('删除相册', `确认将“${this.data.album.name}”及其中内容移入回收站？`).then(() => {
+        DeleteFile({ fileKey: this.data.album.key }).then(() => {
+          this.$toast.success('相册已移入回收站')
+          app.emitter.emit(FILE_DELETE_SUCCESS)
+          wx.navigateBack()
+        }).catch(error => this.$toast(error.msg || '相册删除失败'))
+      }).catch(() => {})
+    },
+    onPullDownRefresh () {
+      this.resetAlbumDetail().finally(() => wx.stopPullDownRefresh())
+    },
+    onReachBottom () {
+      if (this.data.finished || this.data.loading) return
+      this.setData({ 'pagination.pageNum': this.data.pagination.pageNum + 1 })
+      this.loadAlbumDetail()
+    },
+    resetAlbumDetail () {
+      this.setData({
+        imgList: [],
+        allImgs: [],
+        finished: false,
+        pagination: {
+          total: 0,
+          pageNum: 1,
+          pageSize: this.data.pagination.pageSize,
+        },
+      })
+      return this.loadAlbumDetail(true)
+    },
+    async loadAlbumDetail (force = false) {
+      if (this.requestPending && !force) return undefined
+      const requestId = (this.requestId || 0) + 1
+      this.requestId = requestId
+      this.requestPending = true
+      this.setData({ loading: true })
+      try {
+        const pagination = {
+          pageNum: this.data.pagination.pageNum,
+          pageSize: this.data.pagination.pageSize,
+        }
+        const result = this.data.isAllPhotos
+          ? await GetImgList(pagination)
+          : await GetAlbumDetail({ parentId: this.data.albumId, ...pagination })
+        if (requestId !== this.requestId) return undefined
+        const images = this.data.isAllPhotos ? result.data.pageInfo : result.data.images
+        const imageGroups = result.data.list
+        const nextData = {
+          imgList: force ? imageGroups : mergeImageGroups(this.data.imgList, imageGroups),
+          allImgs: force ? images.list : [...this.data.allImgs, ...images.list],
+          pagination: {
+            total: images.total,
+            pageNum: images.pageNum,
+            pageSize: images.pageSize,
+          },
+          finished: images.pageNum * images.pageSize >= images.total,
+        }
+        if (!this.data.isAllPhotos && result.data.album) {
+          nextData.album = result.data.album
+          nextData.albumName = result.data.album.name
+        }
+        this.setData(nextData)
+        return result
+      } catch (error) {
+        if (requestId === this.requestId) {
+          this.$toast(error.msg || '相册加载失败')
+          this.setData({ finished: true })
+        }
+        return undefined
+      } finally {
+        if (requestId === this.requestId) {
+          this.requestPending = false
+          this.setData({ loading: false })
+        }
+      }
+    },
+    onImgClick (e) {
+      const currentImg = this.data.allImgs.find(item => item.key === e.detail.key)
+      const current = currentImg && currentImg.fileOrigin && currentImg.fileOrigin.previewUrl
+      if (!current) {
+        this.$toast('图片暂无法预览')
+        return
+      }
+      const urls = this.data.allImgs
+        .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
+        .filter(Boolean)
+      wx.previewImage({ current, urls, showmenu: true })
+    },
+  },
+})

@@ -1,30 +1,94 @@
 <block wx:if="{{ !$data.showNoAuth }}">
-  <scroll-view
-    class="full-w-h"
-    scroll-y
-    refresher-enabled
-    refresher-triggered="{{ refresherTriggered }}"
-    enable-back-to-top
-    lower-threshold="{{ 100 }}"
-    show-scrollbar="{{ false }}"
-    bindrefresherrefresh="onRefresherRefresh"
-    bindscrolltolower="onScrollToLower"
-  >
-    <view class="u-p-t-30 u-p-b-30">
-      <gallery-item
-        wx:key="index"
-        wx:for="{{ imgList }}"
-        img-obj="{{ item }}"
-        window-width="{{ windowWidth }}"
-        bind:imgclick="onImgClick"
-      ></gallery-item>
-      <!-- 文件列表加载 -->
-      <view wx:if="{{ loading }}" class="u-text-center u-p-t-20 u-p-b-20">
-        <van-loading size="45rpx" vertical>加载中...</van-loading>
+  <view class="gallery-view-switch">
+    <view class="gallery-view-switch__item {{ activeView === 'photos' ? 'gallery-view-switch__item--active' : '' }}" data-view="photos" bind:tap="onViewChange">照片</view>
+    <view class="gallery-view-switch__item {{ activeView === 'albums' ? 'gallery-view-switch__item--active' : '' }}" data-view="albums" bind:tap="onViewChange">相册</view>
+  </view>
+
+  <view class="gallery-view-content">
+    <scroll-view
+      wx:if="{{ activeView === 'photos' }}"
+      class="full-w-h"
+      scroll-y
+      refresher-enabled
+      refresher-triggered="{{ refresherTriggered }}"
+      enable-back-to-top
+      lower-threshold="{{ 100 }}"
+      show-scrollbar="{{ false }}"
+      bindrefresherrefresh="onRefresherRefresh"
+      bindscrolltolower="onScrollToLower"
+    >
+      <view class="u-p-t-30 u-p-b-30">
+        <gallery-item
+          wx:key="index"
+          wx:for="{{ imgList }}"
+          img-obj="{{ item }}"
+          window-width="{{ windowWidth }}"
+          bind:imgclick="onImgClick"
+        ></gallery-item>
+        <view wx:if="{{ loading }}" class="u-text-center u-p-t-20 u-p-b-20">
+          <van-loading size="45rpx" vertical>加载中...</van-loading>
+        </view>
+        <load-finished wx:if="{{ finished }}"></load-finished>
       </view>
-      <load-finished wx:if="{{ finished }}"></load-finished>
-    </view>
-  </scroll-view>
+    </scroll-view>
+
+    <scroll-view
+      wx:else
+      class="full-w-h"
+      scroll-y
+      refresher-enabled
+      refresher-triggered="{{ albumRefresherTriggered }}"
+      enable-back-to-top
+      lower-threshold="{{ 100 }}"
+      show-scrollbar="{{ false }}"
+      bindrefresherrefresh="onAlbumRefresherRefresh"
+      bindscrolltolower="onAlbumScrollToLower"
+    >
+      <view class="album-page">
+        <view class="album-toolbar">
+          <view class="album-toolbar__title">我的相册</view>
+          <view class="album-create" bind:tap="onCreateAlbum">
+            <van-icon name="plus" size="34rpx" color="#ffffff" />
+          </view>
+        </view>
+
+        <view class="album-grid">
+          <view class="album-card" bind:tap="showAllPhotos">
+            <view class="album-card__cover album-card__cover--all">
+              <view wx:if="{{ allPhotoCoverUrls.length > 0 }}" class="album-card__collage album-card__collage--{{ allPhotoCoverUrls.length }}">
+                <view class="album-card__collage-item" wx:for="{{ allPhotoCoverUrls }}" wx:for-item="coverUrl" wx:key="*this">
+                  <van-image width="100%" height="100%" fit="cover" src="{{ coverUrl }}" />
+                </view>
+              </view>
+              <van-icon wx:else name="photo-o" size="72rpx" color="#ffffff" />
+            </view>
+            <view class="album-card__name">全部照片</view>
+            <view class="album-card__meta">{{ pagination.total }}张</view>
+          </view>
+          <view class="album-card" wx:for="{{ albumList }}" wx:key="id" data-id="{{ item.id }}" bind:tap="onAlbumClick" catch:longpress="onAlbumOption">
+            <view class="album-card__cover">
+              <view wx:if="{{ item.coverUrls.length > 0 }}" class="album-card__collage album-card__collage--{{ item.coverUrls.length }}">
+                <view class="album-card__collage-item" wx:for="{{ item.coverUrls }}" wx:for-item="coverUrl" wx:key="*this">
+                  <van-image width="100%" height="100%" fit="cover" src="{{ coverUrl }}" />
+                </view>
+              </view>
+              <view wx:else class="album-card__empty-cover">
+                <van-icon name="folder-o" size="72rpx" color="#8c7cf6" />
+              </view>
+            </view>
+            <view class="album-card__name">{{ item.name }}</view>
+            <view class="album-card__meta">{{ item.directImageCount }}张</view>
+          </view>
+        </view>
+        <common-show-empty wx:if="{{ !albumLoading && albumList.length === 0 }}"></common-show-empty>
+        <load-finished wx:if="{{ albumListFinished && albumList.length > 0 }}"></load-finished>
+
+        <view wx:if="{{ albumLoading }}" class="u-text-center u-p-t-30 u-p-b-30">
+          <van-loading size="45rpx" vertical>加载中...</van-loading>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
 </block>
 <no-auth
   wx:else

@@ -1,0 +1,162 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.gallery-view-switch {
+  display: flex;
+  width: 550rpx;
+  height: 80rpx;
+  margin: 44rpx auto 42rpx;
+  flex-shrink: 0;
+  padding: 6rpx;
+  box-sizing: border-box;
+  border-radius: 44rpx;
+  background: #f3f4f7;
+}
+
+.gallery-view-switch__item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8b8e97;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 38rpx;
+}
+
+.gallery-view-switch__item--active {
+  color: #fff;
+  background: linear-gradient(90deg, #42b5f5, #6149f6);
+}
+
+.gallery-view-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.album-page {
+  padding: 0 20rpx 40rpx;
+}
+
+.album-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76rpx;
+  margin: 0 8rpx 30rpx;
+}
+
+.album-toolbar__title {
+  color: #222;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.album-create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #42b5f5, #6149f6);
+  box-shadow: 0 8rpx 20rpx rgba(97, 73, 246, .22);
+}
+
+.album-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22rpx 18rpx;
+}
+
+.album-card {
+  width: calc((100% - 18rpx) / 2);
+  padding: 12rpx 12rpx 20rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #ececf0;
+  border-radius: 20rpx;
+  background: #fff;
+  box-shadow: 0 5rpx 16rpx rgba(20, 24, 40, .06);
+}
+
+.album-card__cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 300rpx;
+  overflow: hidden;
+  border-radius: 14rpx;
+  background: #f1efff;
+}
+
+.album-card__cover--all {
+  background: linear-gradient(135deg, #42b5f5, #6149f6);
+}
+
+.album-card__collage {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 3rpx;
+  background: #fff;
+}
+
+.album-card__collage--1 {
+  grid-template-columns: 1fr;
+}
+
+.album-card__collage--2,
+.album-card__collage--4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.album-card__collage--3,
+.album-card__collage--4 {
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.album-card__collage--3 {
+  grid-template-columns: 2fr 1fr;
+}
+
+.album-card__collage--3 .album-card__collage-item:first-child {
+  grid-row: 1 / 3;
+}
+
+.album-card__collage-item {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.album-card__empty-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.album-card__name {
+  margin: 14rpx 8rpx 2rpx;
+  overflow: hidden;
+  color: #222;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 42rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-card__meta {
+  margin-left: 8rpx;
+  color: #a2a2a8;
+  font-size: 28rpx;
+}

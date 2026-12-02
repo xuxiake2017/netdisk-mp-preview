@@ -1,0 +1,14 @@
+{
+  "navigationBarTitleText": "相册详情",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "onReachBottomDistance": 100,
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "custom-nav": "/components/CustomNav/CustomNav",
+    "gallery-item": "/pages/gallery/components/GalleryItem",
+    "load-finished": "/components/LoadFinished/LoadFinished",
+    "common-show-empty": "/components/CommonShowEmpty/CommonShowEmpty",
+    "van-loading": "@vant/weapp/loading/index"
+  }
+}

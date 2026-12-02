@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/IndexPage/IndexPage",
+    "pages/albumDetail/albumDetail",
     "pages/fileList/fileList",
     "pages/user/login",
     "pages/fileMove/fileMove",

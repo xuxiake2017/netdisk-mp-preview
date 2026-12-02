@@ -10,5 +10,8 @@ export const FILE_UPLOAD_SUCCESS = 'FILE_UPLOAD_SUCCESS'
 // 文件删除成功
 export const FILE_DELETE_SUCCESS = 'FILE_DELETE_SUCCESS'
 
+// 相册信息更新成功
+export const ALBUM_UPDATED = 'ALBUM_UPDATED'
+
 // 用户资料更新成功
 export const USER_INFO_UPDATED = 'USER_INFO_UPDATED'

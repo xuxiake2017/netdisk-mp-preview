@@ -24,7 +24,8 @@
           >
             <text class="iconfont icon-arrow-left u-flex-1" bind:tap="goBack"></text>
             <text class="custom-header__opt-button-interval u-flex-1">|</text>
-            <text class="iconfont icon-home-fill u-flex-1" bind:tap="goHome"></text>
+            <text wx:if="{{ showMore }}" class="iconfont icon-ellipsis u-flex-1" bind:tap="onMore"></text>
+            <text wx:else class="iconfont icon-home-fill u-flex-1" bind:tap="goHome"></text>
           </view>
         </block>
       </view>

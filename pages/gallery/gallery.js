@@ -1,10 +1,13 @@
 import { behavior as computedBehavior } from 'miniprogram-computed';
 import create from 'mini-stores'
 
-import { GetImgList } from '../../api/img';
+import { GetAlbumList, GetImgList } from '../../api/img';
+import { DeleteFile, MkDir, ReName } from '../../api/file';
 import GlobalStore from '../../stores/GlobalStore'
 import { device } from '../../conf/index'
-import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS } from '../../common/events'
+import { ALBUM_UPDATED, FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS, MOVE_FILE_SUCCESS } from '../../common/events'
+import commonBehaviors from '../../common/behaviors/commonBehaviors';
+import { verifyFileName } from '../../utils/validate';
 
 const stores = {
   '$data': GlobalStore,
@@ -15,6 +18,7 @@ const app = getApp()
 create.Component(stores, {
   behaviors: [
     computedBehavior,
+    commonBehaviors,
   ],
   options: {
     // 组件样式隔离 apply-shared 表示页面 wxss 样式将影响到自定义组件
@@ -38,7 +42,18 @@ create.Component(stores, {
     finished: false,
     windowWidth: 375,
     allImgs: [],
+    allPhotoCoverUrls: [],
     refresherTriggered: false,
+    activeView: 'photos',
+    albumList: [],
+    albumListPagination: {
+      total: 0,
+      pageNum: 1,
+      pageSize: 30,
+    },
+    albumListFinished: false,
+    albumLoading: false,
+    albumRefresherTriggered: false,
   },
   lifetimes: {
     attached () {
@@ -48,16 +63,40 @@ create.Component(stores, {
       })
       this.fileListChangedHandler = () => {
         this.resetImgList()
+        if (this.data.activeView === 'albums') {
+          this.albumListLoaded = false
+          this.resetAlbumList()
+        }
       }
       app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
       app.emitter.on(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
+      this.albumUpdatedHandler = () => {
+        this.albumListLoaded = false
+        if (this.data.activeView === 'albums') this.resetAlbumList()
+      }
+      app.emitter.on(ALBUM_UPDATED, this.albumUpdatedHandler)
+      this.albumMovedHandler = () => {
+        this.albumListLoaded = false
+        if (this.data.activeView === 'albums') this.resetAlbumList()
+      }
+      app.emitter.on(MOVE_FILE_SUCCESS, this.albumMovedHandler)
     },
     detached () {
       app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
       app.emitter.off(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
+      app.emitter.off(ALBUM_UPDATED, this.albumUpdatedHandler)
+      app.emitter.off(MOVE_FILE_SUCCESS, this.albumMovedHandler)
     }
   },
   methods: {
+    onViewChange (e) {
+      const activeView = e.currentTarget.dataset.view
+      if (activeView === this.data.activeView) return
+      this.setData({ activeView })
+      if (activeView === 'albums' && !this.albumListLoaded) {
+        this.resetAlbumList()
+      }
+    },
     // 触底
     onScrollToLower () {
       if(this.data.finished || this.data.loading) {
@@ -87,9 +126,157 @@ create.Component(stores, {
         },
         imgList: [],
         allImgs: [],
+        allPhotoCoverUrls: [],
         finished: false,
       })
       return this.GetImgListWrap(true)
+    },
+    async resetAlbumList () {
+      this.setData({
+        albumList: [],
+        albumListFinished: false,
+        albumListPagination: {
+          total: 0,
+          pageNum: 1,
+          pageSize: this.data.albumListPagination.pageSize,
+        },
+      })
+      return this.loadAlbumList(true)
+    },
+    async loadAlbumList (force = false) {
+      if (this.albumRequestPending && !force) return undefined
+      const requestId = (this.albumRequestId || 0) + 1
+      this.albumRequestId = requestId
+      this.albumRequestPending = true
+      this.setData({ albumLoading: true })
+      try {
+        const result = await GetAlbumList({
+          pageNum: this.data.albumListPagination.pageNum,
+          pageSize: this.data.albumListPagination.pageSize,
+        })
+        if (requestId !== this.albumRequestId) return undefined
+        const pageInfo = result.data
+        this.albumListLoaded = true
+        this.setData({
+          albumList: force ? pageInfo.list : [...this.data.albumList, ...pageInfo.list],
+          albumListPagination: {
+            pageNum: pageInfo.pageNum,
+            pageSize: pageInfo.pageSize,
+            total: pageInfo.total,
+          },
+          albumListFinished: pageInfo.pageNum * pageInfo.pageSize >= pageInfo.total,
+        })
+        return result
+      } catch (error) {
+        if (requestId === this.albumRequestId) {
+          this.$toast(error.msg || '相册加载失败')
+          this.setData({ albumListFinished: true })
+        }
+        return undefined
+      } finally {
+        if (requestId === this.albumRequestId) {
+          this.albumRequestPending = false
+          this.setData({ albumLoading: false })
+        }
+      }
+    },
+    onAlbumClick (e) {
+      const albumId = Number(e.currentTarget.dataset.id)
+      const album = this.data.albumList.find(item => item.id === albumId)
+      if (!album) return
+      wx.navigateTo({
+        url: `/pages/albumDetail/albumDetail?id=${album.id}&name=${encodeURIComponent(album.name)}`,
+      })
+    },
+    showAllPhotos () {
+      wx.navigateTo({
+        url: '/pages/albumDetail/albumDetail?type=all&name=%E5%85%A8%E9%83%A8%E7%85%A7%E7%89%87',
+      })
+    },
+    onAlbumScrollToLower () {
+      if (this.data.albumLoading) return
+      if (this.data.albumListFinished) return
+      this.setData({ 'albumListPagination.pageNum': this.data.albumListPagination.pageNum + 1 })
+      this.loadAlbumList()
+    },
+    async onAlbumRefresherRefresh () {
+      this.setData({ albumRefresherTriggered: true })
+      await this.resetAlbumList()
+      this.setData({ albumRefresherTriggered: false })
+    },
+    onCreateAlbum () {
+      this.showAlbumEditor('create')
+    },
+    onAlbumOption (e) {
+      const albumId = Number(e.currentTarget.dataset.id)
+      const album = this.data.albumList.find(item => item.id === albumId)
+      if (!album) return
+      wx.showActionSheet({
+        itemList: ['重命名', '移动', '删除'],
+        success: ({ tapIndex }) => {
+          if (tapIndex === 0) {
+            this.showAlbumEditor('rename', album)
+          } else if (tapIndex === 1) {
+            app.globalData.moveOptFile = {
+              id: album.id,
+              parentId: album.parentId,
+              key: album.key,
+              fileName: album.name,
+              isDir: 0,
+            }
+            wx.navigateTo({ url: '/pages/fileMove/fileMove' })
+          } else if (tapIndex === 2) {
+            this.deleteAlbum(album)
+          }
+        },
+      })
+    },
+    showAlbumEditor (action, album = null) {
+      const isRename = action === 'rename'
+      wx.showModal({
+        title: isRename ? '重命名相册' : '新建相册',
+        content: isRename ? album.name : '',
+        editable: true,
+        placeholderText: '请输入相册名称',
+        confirmColor: '#6149f6',
+        success: result => {
+          if (result.confirm) this.saveAlbum(action, album, result.content)
+        },
+      })
+    },
+    saveAlbum (action, album, inputValue) {
+      try {
+        const albumName = (inputValue || '').trim()
+        verifyFileName(albumName)
+        const isRename = action === 'rename'
+        const request = isRename
+          ? ReName({
+            parentId: album.parentId,
+            key: album.key,
+            fileName: albumName,
+            isDir: 0,
+          })
+          : MkDir({
+            parentId: -1,
+            fileName: albumName,
+          })
+        request.then(() => {
+          const successMessage = isRename ? '相册重命名成功' : '相册创建成功'
+          this.$toast.success(successMessage)
+          this.resetAlbumList()
+        }).catch(error => this.$toast(error.msg || '相册操作失败'))
+      } catch (error) {
+        this.$toast(error.message)
+      }
+    },
+    deleteAlbum (album) {
+      this.$showModal('删除相册', `确认删除“${album.name}”及其全部内容？`).then(() => {
+        DeleteFile({ fileKey: album.key }).then(() => {
+          this.$toast.success('相册已移入回收站')
+          this.resetImgList()
+          this.resetAlbumList()
+        }).catch(error => this.$toast(error.msg || '相册删除失败'))
+      }).catch(() => {})
     },
     async GetImgListWrap (force = false) {
       if (this.imgListRequestPending && !force) {
@@ -117,6 +304,10 @@ create.Component(stores, {
             list: list_
           }
         } = result.data
+        const nextAllImgs = this.data.allImgs.concat(list_)
+        const allPhotoCoverUrls = [...new Set(nextAllImgs
+          .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
+          .filter(Boolean))].slice(0, 4)
         let finished = false
         // 判断是否结束加载
         if(pageNum * pageSize >= total) {
@@ -130,7 +321,8 @@ create.Component(stores, {
             total,
           },
           finished,
-          allImgs: this.data.allImgs.concat(list_)
+          allImgs: nextAllImgs,
+          allPhotoCoverUrls,
         })
         return result
       } catch (error) {
