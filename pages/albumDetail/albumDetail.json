@@ -1,8 +1,5 @@
 {
   "navigationBarTitleText": "相册详情",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark",
-  "onReachBottomDistance": 100,
   "navigationStyle": "custom",
   "usingComponents": {
     "custom-nav": "/components/CustomNav/CustomNav",

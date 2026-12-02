@@ -1,4 +1,10 @@
+.album-detail-scroll {
+  width: 100%;
+  background: #fff;
+}
+
 .album-detail-page {
+  min-height: 100%;
   padding: 10rpx 0 40rpx;
   background: #fff;
 }

@@ -7,24 +7,37 @@
       bind:more="onMore"
     ></custom-nav>
   </view>
-  <view class="album-detail-page {{ selectionMode ? 'album-detail-page--selecting' : '' }}" style="{{ contentStyle }}">
-    <gallery-item
-      wx:key="index"
-      wx:for="{{ imgList }}"
-      img-obj="{{ item }}"
-      window-width="{{ windowWidth }}"
-      selection-mode="{{ selectionMode }}"
-      selected-keys="{{ selectedKeys }}"
-      bind:imgclick="onImgClick"
-      bind:imglongpress="onImgLongPress"
-    ></gallery-item>
+  <scroll-view
+    class="album-detail-scroll"
+    style="{{ contentStyle }}"
+    scroll-y
+    refresher-enabled
+    refresher-triggered="{{ refresherTriggered }}"
+    enable-back-to-top
+    lower-threshold="{{ 100 }}"
+    show-scrollbar="{{ false }}"
+    bindrefresherrefresh="onRefresherRefresh"
+    bindscrolltolower="onScrollToLower"
+  >
+    <view class="album-detail-page {{ selectionMode ? 'album-detail-page--selecting' : '' }}">
+      <gallery-item
+        wx:key="index"
+        wx:for="{{ imgList }}"
+        img-obj="{{ item }}"
+        window-width="{{ windowWidth }}"
+        selection-mode="{{ selectionMode }}"
+        selected-keys="{{ selectedKeys }}"
+        bind:imgclick="onImgClick"
+        bind:imglongpress="onImgLongPress"
+      ></gallery-item>
 
-    <view wx:if="{{ loading }}" class="album-detail-loading">
-      <van-loading size="45rpx" vertical>加载中...</van-loading>
+      <view wx:if="{{ loading }}" class="album-detail-loading">
+        <van-loading size="45rpx" vertical>加载中...</van-loading>
+      </view>
+      <common-show-empty wx:if="{{ !loading && allImgs.length === 0 }}"></common-show-empty>
+      <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
     </view>
-    <common-show-empty wx:if="{{ !loading && allImgs.length === 0 }}"></common-show-empty>
-    <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
-  </view>
+  </scroll-view>
   <view wx:if="{{ selectionMode }}" class="album-selection-bar">
     <view class="album-selection-bar__cancel" bind:tap="cancelSelection">取消</view>
     <view class="album-selection-bar__count">已选择{{ selectedKeys.length }}张</view>

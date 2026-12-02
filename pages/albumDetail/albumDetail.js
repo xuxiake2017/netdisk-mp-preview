@@ -42,6 +42,7 @@ Component({
     },
     loading: false,
     finished: false,
+    refresherTriggered: false,
     windowWidth: 375,
     selectionMode: false,
     selectedKeys: [],
@@ -49,7 +50,7 @@ Component({
   },
   computed: {
     contentStyle: data => styleObj2StyleStr({
-      minHeight: `calc(100vh - ${data.customNavHeight}px)`,
+      height: `calc(100vh - ${data.customNavHeight}px)`,
     }),
   },
   methods: {
@@ -136,14 +137,13 @@ Component({
         }).catch(error => this.$toast(error.msg || '相册删除失败'))
       }).catch(() => {})
     },
-    onPullDownRefresh () {
-      if (this.data.deleting) {
-        wx.stopPullDownRefresh()
-        return
-      }
-      this.resetAlbumDetail().finally(() => wx.stopPullDownRefresh())
+    async onRefresherRefresh () {
+      if (this.data.deleting) return
+      this.setData({ refresherTriggered: true })
+      await this.resetAlbumDetail()
+      this.setData({ refresherTriggered: false })
     },
-    onReachBottom () {
+    onScrollToLower () {
       if (this.data.finished || this.data.loading) return
       this.setData({ 'pagination.pageNum': this.data.pagination.pageNum + 1 })
       this.loadAlbumDetail()
