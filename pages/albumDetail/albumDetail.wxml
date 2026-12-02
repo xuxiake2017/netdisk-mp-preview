@@ -7,13 +7,16 @@
       bind:more="onMore"
     ></custom-nav>
   </view>
-  <view class="album-detail-page" style="{{ contentStyle }}">
+  <view class="album-detail-page {{ selectionMode ? 'album-detail-page--selecting' : '' }}" style="{{ contentStyle }}">
     <gallery-item
       wx:key="index"
       wx:for="{{ imgList }}"
       img-obj="{{ item }}"
       window-width="{{ windowWidth }}"
+      selection-mode="{{ selectionMode }}"
+      selected-keys="{{ selectedKeys }}"
       bind:imgclick="onImgClick"
+      bind:imglongpress="onImgLongPress"
     ></gallery-item>
 
     <view wx:if="{{ loading }}" class="album-detail-loading">
@@ -21,5 +24,10 @@
     </view>
     <common-show-empty wx:if="{{ !loading && allImgs.length === 0 }}"></common-show-empty>
     <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
+  </view>
+  <view wx:if="{{ selectionMode }}" class="album-selection-bar">
+    <view class="album-selection-bar__cancel" bind:tap="cancelSelection">取消</view>
+    <view class="album-selection-bar__count">已选择{{ selectedKeys.length }}张</view>
+    <view class="album-selection-bar__delete {{ deleting ? 'album-selection-bar__delete--disabled' : '' }}" bind:tap="deleteSelectedImages">删除</view>
   </view>
 </view>

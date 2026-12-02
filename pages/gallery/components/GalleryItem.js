@@ -23,6 +23,14 @@ Component({
     windowWidth: {
       type: Number,
     },
+    selectionMode: {
+      type: Boolean,
+      value: false,
+    },
+    selectedKeys: {
+      type: Array,
+      value: [],
+    },
   },
 
   /**
@@ -31,7 +39,8 @@ Component({
   data: {
     imgWidth: 0,
     imgList: [],
-    imgDate: ''
+    imgDate: '',
+    selectedKeyMap: {},
   },
   computed: {
     imgStyle: data => {
@@ -56,6 +65,14 @@ Component({
         imgList: imgObj[keys[0]],
         imgDate: dayjs(Number(keys[0])).format('YYYY/MM/DD')
       })
+    },
+    'selectedKeys': function (selectedKeys) {
+      const selectedKeyMap = {}
+      const keys = selectedKeys || []
+      keys.forEach(key => {
+        selectedKeyMap[key] = true
+      })
+      this.setData({ selectedKeyMap })
     }
   },
 
@@ -67,8 +84,12 @@ Component({
       return (this.data.windowWidth / 750) * val
     },
     onImgClick (e) {
-      const img = e.target.dataset.img
+      const img = e.currentTarget.dataset.img
       this.$emit('imgclick', { key: img.key })
+    },
+    onImgLongPress (e) {
+      const img = e.currentTarget.dataset.img
+      this.$emit('imglongpress', { key: img.key })
     }
   }
 })

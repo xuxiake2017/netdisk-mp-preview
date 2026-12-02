@@ -1,5 +1,5 @@
 import { GetAlbumDetail, GetImgList } from '../../api/img'
-import { DeleteFile, ReName } from '../../api/file'
+import { BatchDeleteFiles, DeleteFile, ReName } from '../../api/file'
 import { device } from '../../conf/index'
 import commonBehaviors from '../../common/behaviors/commonBehaviors'
 import { behavior as computedBehavior } from 'miniprogram-computed'
@@ -8,6 +8,7 @@ import { verifyFileName } from '../../utils/validate'
 import { ALBUM_UPDATED, FILE_DELETE_SUCCESS } from '../../common/events'
 
 const app = getApp()
+const MAX_BATCH_DELETE_COUNT = 100
 
 const mergeImageGroups = (currentGroups, nextGroups) => {
   const groups = [...currentGroups]
@@ -42,6 +43,9 @@ Component({
     loading: false,
     finished: false,
     windowWidth: 375,
+    selectionMode: false,
+    selectedKeys: [],
+    deleting: false,
   },
   computed: {
     contentStyle: data => styleObj2StyleStr({
@@ -133,6 +137,10 @@ Component({
       }).catch(() => {})
     },
     onPullDownRefresh () {
+      if (this.data.deleting) {
+        wx.stopPullDownRefresh()
+        return
+      }
       this.resetAlbumDetail().finally(() => wx.stopPullDownRefresh())
     },
     onReachBottom () {
@@ -145,6 +153,8 @@ Component({
         imgList: [],
         allImgs: [],
         finished: false,
+        selectionMode: false,
+        selectedKeys: [],
         pagination: {
           total: 0,
           pageNum: 1,
@@ -200,6 +210,15 @@ Component({
       }
     },
     onImgClick (e) {
+      if (this.ignoredTap && this.ignoredTap.key === e.detail.key
+        && Date.now() < this.ignoredTap.expiresAt) {
+        this.ignoredTap = null
+        return
+      }
+      if (this.data.selectionMode) {
+        this.toggleImageSelection(e.detail.key)
+        return
+      }
       const currentImg = this.data.allImgs.find(item => item.key === e.detail.key)
       const current = currentImg && currentImg.fileOrigin && currentImg.fileOrigin.previewUrl
       if (!current) {
@@ -210,6 +229,59 @@ Component({
         .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
         .filter(Boolean)
       wx.previewImage({ current, urls, showmenu: true })
+    },
+    onImgLongPress (e) {
+      if (this.data.deleting) return
+      const key = e.detail.key
+      this.ignoredTap = { key, expiresAt: Date.now() + 600 }
+      if (this.data.selectedKeys.includes(key)) return
+      if (this.data.selectedKeys.length >= MAX_BATCH_DELETE_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_DELETE_COUNT}张照片`)
+        return
+      }
+      wx.vibrateShort()
+      this.setData({
+        selectionMode: true,
+        selectedKeys: [...this.data.selectedKeys, key],
+      })
+    },
+    toggleImageSelection (key) {
+      const isSelected = this.data.selectedKeys.includes(key)
+      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_DELETE_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_DELETE_COUNT}张照片`)
+        return
+      }
+      const selectedKeys = isSelected
+        ? this.data.selectedKeys.filter(item => item !== key)
+        : [...this.data.selectedKeys, key]
+      this.setData({
+        selectionMode: selectedKeys.length > 0,
+        selectedKeys,
+      })
+    },
+    cancelSelection () {
+      if (this.data.deleting) return
+      this.setData({ selectionMode: false, selectedKeys: [] })
+    },
+    deleteSelectedImages () {
+      const selectedKeys = [...this.data.selectedKeys]
+      if (!selectedKeys.length || this.data.deleting) return
+      this.$showModal('删除照片', `确认将选中的${selectedKeys.length}张照片移入回收站？`).then(async () => {
+        this.setData({ deleting: true })
+        wx.showLoading({ title: '删除中', mask: true })
+        try {
+          await BatchDeleteFiles({ fileKeys: selectedKeys })
+          this.setData({ selectionMode: false, selectedKeys: [] })
+          app.emitter.emit(FILE_DELETE_SUCCESS)
+          await this.resetAlbumDetail()
+          this.$toast.success('照片已移入回收站')
+        } catch (error) {
+          this.$toast(error.msg || '照片删除失败')
+        } finally {
+          wx.hideLoading()
+          this.setData({ deleting: false })
+        }
+      }).catch(() => {})
     },
   },
 })

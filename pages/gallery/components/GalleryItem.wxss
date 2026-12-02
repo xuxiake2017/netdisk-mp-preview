@@ -10,7 +10,42 @@
   padding: 20rpx 0;
 }
 .gallery-item__img {
+  position: relative;
   float: left;
+  overflow: hidden;
   margin-top: 2px;
   margin-left: 2px;
+  border-radius: 5px;
+}
+.gallery-item__img--selected::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 5rpx solid #6149f6;
+  border-radius: 5px;
+  content: '';
+  pointer-events: none;
+}
+.gallery-item__select {
+  position: absolute;
+  top: 10rpx;
+  right: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  box-sizing: border-box;
+  border: 3rpx solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .25);
+  z-index: 2;
+}
+.gallery-item__select--active {
+  border-color: #6149f6;
+  background: #6149f6;
 }

@@ -1,4 +1,4 @@
-import { post } from '../utils/request'
+import { post, postJSON } from '../utils/request'
 import CONFIG from '../conf/index';
 const {
   BASE_API,
@@ -50,6 +50,10 @@ export const GetPicList = params => {
 
 export const DeleteFile = params => {
   return post('file/deleteFile', params)
+}
+
+export const BatchDeleteFiles = params => {
+  return postJSON('file/batchDeleteFiles', params)
 }
 
 export const GetPathStore = params => {
