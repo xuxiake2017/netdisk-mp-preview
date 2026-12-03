@@ -5,6 +5,7 @@ import {
   FILE_DELETE_SUCCESS,
   FILE_RENAME_SUCCESS,
   MOVE_FILE_SUCCESS,
+  PHOTO_BATCH_MOVE_SUCCESS,
 } from '../../common/events';
 import create from 'mini-stores'
 import GlobalStore from '../../stores/GlobalStore'
@@ -123,6 +124,8 @@ create.Component(stores, {
       app.emitter.on(ALBUM_UPDATED, this.albumUpdatedHandler)
       app.emitter.on(FILE_DELETE_SUCCESS, this.fileDeletedHandler)
       app.emitter.on(FILE_RENAME_SUCCESS, this.fileRenamedHandler)
+      this.photoBatchMovedHandler = () => this.resetFileList()
+      app.emitter.on(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
     },
     detached () {
       app.emitter.off(AUTO_LOGIN_COMPLATE, this.autoLoginCompleteHandler)
@@ -130,6 +133,7 @@ create.Component(stores, {
       app.emitter.off(ALBUM_UPDATED, this.albumUpdatedHandler)
       app.emitter.off(FILE_DELETE_SUCCESS, this.fileDeletedHandler)
       app.emitter.off(FILE_RENAME_SUCCESS, this.fileRenamedHandler)
+      app.emitter.off(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
     }
   },
   

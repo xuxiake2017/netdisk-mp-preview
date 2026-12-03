@@ -5,10 +5,10 @@ import commonBehaviors from '../../common/behaviors/commonBehaviors'
 import { behavior as computedBehavior } from 'miniprogram-computed'
 import { styleObj2StyleStr } from '../../utils/util'
 import { verifyFileName } from '../../utils/validate'
-import { ALBUM_UPDATED, FILE_DELETE_SUCCESS } from '../../common/events'
+import { ALBUM_UPDATED, FILE_DELETE_SUCCESS, PHOTO_BATCH_MOVE_SUCCESS } from '../../common/events'
 
 const app = getApp()
-const MAX_BATCH_DELETE_COUNT = 100
+const MAX_BATCH_OPERATION_COUNT = 100
 
 const mergeImageGroups = (currentGroups, nextGroups) => {
   const groups = [...currentGroups]
@@ -47,6 +47,7 @@ Component({
     selectionMode: false,
     selectedKeys: [],
     deleting: false,
+    albumPickerShow: false,
   },
   computed: {
     contentStyle: data => styleObj2StyleStr({
@@ -248,8 +249,8 @@ Component({
       const key = e.detail.key
       this.ignoredTap = { key, expiresAt: Date.now() + 600 }
       if (this.data.selectedKeys.includes(key)) return
-      if (this.data.selectedKeys.length >= MAX_BATCH_DELETE_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_DELETE_COUNT}张照片`)
+      if (this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
         return
       }
       wx.vibrateShort()
@@ -260,8 +261,8 @@ Component({
     },
     toggleImageSelection (key) {
       const isSelected = this.data.selectedKeys.includes(key)
-      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_DELETE_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_DELETE_COUNT}张照片`)
+      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
         return
       }
       const selectedKeys = isSelected
@@ -273,8 +274,26 @@ Component({
       })
     },
     cancelSelection () {
-      if (this.data.deleting) return
+      if (this.data.deleting || this.data.albumPickerShow) return
       this.setData({ selectionMode: false, selectedKeys: [] })
+    },
+    showAlbumPicker () {
+      if (!this.data.selectedKeys.length || this.data.deleting) return
+      this.setData({ albumPickerShow: true })
+    },
+    hideAlbumPicker () {
+      this.setData({ albumPickerShow: false })
+    },
+    async onAlbumPickerSuccess (event) {
+      const result = event.detail || {}
+      this.setData({
+        albumPickerShow: false,
+        selectionMode: false,
+        selectedKeys: [],
+      })
+      app.emitter.emit(PHOTO_BATCH_MOVE_SUCCESS, result)
+      await this.resetAlbumDetail()
+      this.$toast.success(result.movedCount > 0 ? `已添加${result.movedCount}张照片` : '照片已在该相册中')
     },
     deleteSelectedImages () {
       const selectedKeys = [...this.data.selectedKeys]

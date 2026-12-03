@@ -56,6 +56,10 @@ export const BatchDeleteFiles = params => {
   return postJSON('file/batchDeleteFiles', params)
 }
 
+export const BatchMoveImages = params => {
+  return postJSON('file/batchMoveImages', params)
+}
+
 export const GetPathStore = params => {
   return post('file/getPathStore', params)
 }

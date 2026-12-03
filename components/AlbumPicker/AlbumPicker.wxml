@@ -1,0 +1,53 @@
+<van-popup
+  show="{{ show }}"
+  position="bottom"
+  round
+  closeable
+  custom-style="height: 68vh;"
+  bind:close="onClose"
+>
+  <view class="album-picker">
+    <view class="album-picker__header">
+      <view class="album-picker__title">添加到相册</view>
+      <view class="album-picker__subtitle">已选择 {{ fileKeys.length }} 张照片</view>
+    </view>
+    <view class="album-picker__create" bind:tap="onCreateAlbum">
+      <view class="album-picker__create-icon">
+        <van-icon name="plus" size="36rpx" color="#6149f6" />
+      </view>
+      <view class="album-picker__create-text">新建相册并添加</view>
+      <van-icon name="arrow" size="28rpx" color="#b2b3ba" />
+    </view>
+    <scroll-view
+      class="album-picker__list"
+      scroll-y
+      lower-threshold="100"
+      bindscrolltolower="onScrollToLower"
+    >
+      <view
+        class="album-picker__item"
+        wx:for="{{ albums }}"
+        wx:key="id"
+        data-id="{{ item.id }}"
+        bind:tap="onAlbumTap"
+      >
+        <view class="album-picker__cover">
+          <image wx:if="{{ item.coverUrl }}" class="album-picker__cover-image" mode="aspectFill" src="{{ item.coverUrl }}" />
+          <van-icon wx:else name="photo-o" size="46rpx" color="#8c7cf6" />
+        </view>
+        <view class="album-picker__info">
+          <view class="album-picker__name">{{ item.name }}</view>
+          <view class="album-picker__path">{{ item.pathName || item.name }} · {{ item.directImageCount }}张</view>
+        </view>
+        <van-icon name="arrow" size="28rpx" color="#b2b3ba" />
+      </view>
+      <view wx:if="{{ loading }}" class="album-picker__loading">
+        <van-loading size="40rpx">加载中...</van-loading>
+      </view>
+      <view wx:if="{{ !loading && albums.length === 0 }}" class="album-picker__empty">
+        暂无相册，请新建相册
+      </view>
+      <view class="album-picker__safe-area"></view>
+    </scroll-view>
+  </view>
+</van-popup>

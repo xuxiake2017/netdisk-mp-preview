@@ -57,17 +57,6 @@
   font-weight: 700;
 }
 
-.album-create {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #42b5f5, #6149f6);
-  box-shadow: 0 8rpx 20rpx rgba(97, 73, 246, .22);
-}
-
 .album-grid {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,8 @@
 {
   "usingComponents": {
     "gallery-item": "/pages/gallery/components/GalleryItem",
+    "album-picker": "/components/AlbumPicker/AlbumPicker",
+    "photo-selection-bar": "/components/PhotoSelectionBar/PhotoSelectionBar",
     "load-finished": "/components/LoadFinished/LoadFinished",
     "common-show-empty": "/components/CommonShowEmpty/CommonShowEmpty",
     "van-icon": "@vant/weapp/icon/index",

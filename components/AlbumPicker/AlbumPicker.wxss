@@ -1,0 +1,113 @@
+.album-picker {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 34rpx 28rpx 0;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.album-picker__header {
+  padding: 0 12rpx 26rpx;
+}
+
+.album-picker__title {
+  color: #222;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.album-picker__subtitle {
+  margin-top: 8rpx;
+  color: #999ba2;
+  font-size: 26rpx;
+}
+
+.album-picker__create,
+.album-picker__item {
+  display: flex;
+  align-items: center;
+}
+
+.album-picker__create {
+  min-height: 104rpx;
+  padding: 0 18rpx;
+  border-radius: 18rpx;
+  background: #f5f3ff;
+}
+
+.album-picker__create-icon,
+.album-picker__cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 14rpx;
+  background: #ece8ff;
+}
+
+.album-picker__create-text {
+  flex: 1;
+  margin-left: 22rpx;
+  color: #4f3bd6;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.album-picker__cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.album-picker__list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 18rpx;
+}
+
+.album-picker__item {
+  min-height: 108rpx;
+  padding: 12rpx 18rpx;
+  border-bottom: 1rpx solid #f0f0f2;
+}
+
+.album-picker__info {
+  min-width: 0;
+  flex: 1;
+  margin: 0 20rpx;
+}
+
+.album-picker__name,
+.album-picker__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-picker__name {
+  color: #222;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.album-picker__path {
+  margin-top: 7rpx;
+  color: #999ba2;
+  font-size: 24rpx;
+}
+
+.album-picker__loading,
+.album-picker__empty {
+  padding: 36rpx 0;
+  color: #999ba2;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.album-picker__safe-area {
+  height: calc(24rpx + env(safe-area-inset-bottom));
+}

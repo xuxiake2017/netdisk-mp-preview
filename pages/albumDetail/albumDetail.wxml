@@ -19,7 +19,7 @@
     bindrefresherrefresh="onRefresherRefresh"
     bindscrolltolower="onScrollToLower"
   >
-    <view class="album-detail-page {{ selectionMode ? 'album-detail-page--selecting' : '' }}">
+    <view class="album-detail-page">
       <gallery-item
         wx:key="index"
         wx:for="{{ imgList }}"
@@ -38,9 +38,17 @@
       <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
     </view>
   </scroll-view>
-  <view wx:if="{{ selectionMode }}" class="album-selection-bar">
-    <view class="album-selection-bar__cancel" bind:tap="cancelSelection">取消</view>
-    <view class="album-selection-bar__count">已选择{{ selectedKeys.length }}张</view>
-    <view class="album-selection-bar__delete {{ deleting ? 'album-selection-bar__delete--disabled' : '' }}" bind:tap="deleteSelectedImages">删除</view>
-  </view>
+  <photo-selection-bar
+    wx:if="{{ selectionMode }}"
+    deleting="{{ deleting }}"
+    bind:cancel="cancelSelection"
+    bind:add="showAlbumPicker"
+    bind:delete="deleteSelectedImages"
+  ></photo-selection-bar>
+  <album-picker
+    show="{{ albumPickerShow }}"
+    file-keys="{{ selectedKeys }}"
+    bind:close="hideAlbumPicker"
+    bind:success="onAlbumPickerSuccess"
+  ></album-picker>
 </view>

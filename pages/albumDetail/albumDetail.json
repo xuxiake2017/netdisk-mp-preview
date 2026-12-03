@@ -3,6 +3,8 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "custom-nav": "/components/CustomNav/CustomNav",
+    "album-picker": "/components/AlbumPicker/AlbumPicker",
+    "photo-selection-bar": "/components/PhotoSelectionBar/PhotoSelectionBar",
     "gallery-item": "/pages/gallery/components/GalleryItem",
     "load-finished": "/components/LoadFinished/LoadFinished",
     "common-show-empty": "/components/CommonShowEmpty/CommonShowEmpty",

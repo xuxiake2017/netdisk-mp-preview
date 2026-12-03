@@ -9,54 +9,7 @@
   background: #fff;
 }
 
-.album-detail-page--selecting {
-  padding-bottom: 160rpx;
-}
-
 .album-detail-loading {
   padding: 30rpx 0;
   text-align: center;
-}
-
-.album-selection-bar {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  min-height: 120rpx;
-  padding: 16rpx 32rpx calc(16rpx + constant(safe-area-inset-bottom));
-  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #ececf0;
-  background: #fff;
-  box-shadow: 0 -6rpx 20rpx rgba(20, 24, 40, .08);
-}
-
-.album-selection-bar__cancel,
-.album-selection-bar__delete {
-  min-width: 100rpx;
-  font-size: 30rpx;
-}
-
-.album-selection-bar__cancel {
-  color: #666;
-}
-
-.album-selection-bar__count {
-  flex: 1;
-  color: #222;
-  font-size: 28rpx;
-  text-align: center;
-}
-
-.album-selection-bar__delete {
-  color: #ee3f4d;
-  font-weight: 600;
-  text-align: right;
-}
-
-.album-selection-bar__delete--disabled {
-  opacity: .45;
 }

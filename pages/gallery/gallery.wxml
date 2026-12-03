@@ -17,13 +17,16 @@
       bindrefresherrefresh="onRefresherRefresh"
       bindscrolltolower="onScrollToLower"
     >
-      <view class="u-p-t-30 u-p-b-30">
+      <view class="gallery-photo-page u-p-t-30 u-p-b-30">
         <gallery-item
           wx:key="index"
           wx:for="{{ imgList }}"
           img-obj="{{ item }}"
           window-width="{{ windowWidth }}"
+          selection-mode="{{ selectionMode }}"
+          selected-keys="{{ selectedKeys }}"
           bind:imgclick="onImgClick"
+          bind:imglongpress="onImgLongPress"
         ></gallery-item>
         <view wx:if="{{ loading }}" class="u-text-center u-p-t-20 u-p-b-20">
           <van-loading size="45rpx" vertical>加载中...</van-loading>
@@ -47,9 +50,6 @@
       <view class="album-page">
         <view class="album-toolbar">
           <view class="album-toolbar__title">我的相册</view>
-          <view class="album-create" bind:tap="onCreateAlbum">
-            <van-icon name="plus" size="34rpx" color="#ffffff" />
-          </view>
         </view>
 
         <view class="album-grid">
@@ -89,6 +89,19 @@
       </view>
     </scroll-view>
   </view>
+  <photo-selection-bar
+    wx:if="{{ activeView === 'photos' && selectionMode }}"
+    deleting="{{ deleting }}"
+    bind:cancel="cancelSelection"
+    bind:add="showAlbumPicker"
+    bind:delete="deleteSelectedImages"
+  ></photo-selection-bar>
+  <album-picker
+    show="{{ albumPickerShow }}"
+    file-keys="{{ selectedKeys }}"
+    bind:close="hideAlbumPicker"
+    bind:success="onAlbumPickerSuccess"
+  ></album-picker>
 </block>
 <no-auth
   wx:else

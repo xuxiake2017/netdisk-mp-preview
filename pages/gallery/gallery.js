@@ -2,10 +2,16 @@ import { behavior as computedBehavior } from 'miniprogram-computed';
 import create from 'mini-stores'
 
 import { GetAlbumList, GetImgList } from '../../api/img';
-import { DeleteFile, MkDir, ReName } from '../../api/file';
+import { BatchDeleteFiles, DeleteFile, ReName } from '../../api/file';
 import GlobalStore from '../../stores/GlobalStore'
 import { device } from '../../conf/index'
-import { ALBUM_UPDATED, FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS, MOVE_FILE_SUCCESS } from '../../common/events'
+import {
+  ALBUM_UPDATED,
+  FILE_DELETE_SUCCESS,
+  FILE_UPLOAD_SUCCESS,
+  MOVE_FILE_SUCCESS,
+  PHOTO_BATCH_MOVE_SUCCESS,
+} from '../../common/events'
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
 
@@ -14,6 +20,7 @@ const stores = {
 }
 
 const app = getApp()
+const MAX_BATCH_OPERATION_COUNT = 100
 
 create.Component(stores, {
   behaviors: [
@@ -54,6 +61,10 @@ create.Component(stores, {
     albumListFinished: false,
     albumLoading: false,
     albumRefresherTriggered: false,
+    selectionMode: false,
+    selectedKeys: [],
+    deleting: false,
+    albumPickerShow: false,
   },
   lifetimes: {
     attached () {
@@ -81,18 +92,25 @@ create.Component(stores, {
         if (this.data.activeView === 'albums') this.resetAlbumList()
       }
       app.emitter.on(MOVE_FILE_SUCCESS, this.albumMovedHandler)
+      this.photoBatchMovedHandler = () => {
+        this.albumListLoaded = false
+        if (this.data.activeView === 'albums') this.resetAlbumList()
+      }
+      app.emitter.on(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
     },
     detached () {
       app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
       app.emitter.off(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
       app.emitter.off(ALBUM_UPDATED, this.albumUpdatedHandler)
       app.emitter.off(MOVE_FILE_SUCCESS, this.albumMovedHandler)
+      app.emitter.off(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
     }
   },
   methods: {
     onViewChange (e) {
       const activeView = e.currentTarget.dataset.view
       if (activeView === this.data.activeView) return
+      if (this.data.selectionMode) this.cancelSelection()
       this.setData({ activeView })
       if (activeView === 'albums' && !this.albumListLoaded) {
         this.resetAlbumList()
@@ -129,6 +147,8 @@ create.Component(stores, {
         allImgs: [],
         allPhotoCoverUrls: [],
         finished: false,
+        selectionMode: false,
+        selectedKeys: [],
       })
       return this.GetImgListWrap(true)
     },
@@ -205,69 +225,48 @@ create.Component(stores, {
       await this.resetAlbumList()
       this.setData({ albumRefresherTriggered: false })
     },
-    onCreateAlbum () {
-      this.showAlbumEditor('create')
-    },
     onAlbumOption (e) {
       const albumId = Number(e.currentTarget.dataset.id)
       const album = this.data.albumList.find(item => item.id === albumId)
       if (!album) return
       wx.showActionSheet({
-        itemList: ['重命名', '移动', '删除'],
+        itemList: ['重命名', '删除相册'],
         success: ({ tapIndex }) => {
           if (tapIndex === 0) {
-            this.showAlbumEditor('rename', album)
+            this.showAlbumEditor(album)
           } else if (tapIndex === 1) {
-            app.globalData.moveOptFile = {
-              id: album.id,
-              parentId: album.parentId,
-              key: album.key,
-              fileName: album.name,
-              isDir: 0,
-            }
-            wx.navigateTo({ url: '/pages/fileMove/fileMove' })
-          } else if (tapIndex === 2) {
             this.deleteAlbum(album)
           }
         },
       })
     },
-    showAlbumEditor (action, album = null) {
-      const isRename = action === 'rename'
+    showAlbumEditor (album) {
       wx.showModal({
-        title: isRename ? '重命名相册' : '新建相册',
-        content: isRename ? album.name : '',
+        title: '重命名相册',
+        content: album.name,
         editable: true,
         placeholderText: '请输入相册名称',
         confirmColor: '#6149f6',
         success: result => {
-          if (result.confirm) this.saveAlbum(action, album, result.content)
+          if (result.confirm) this.renameAlbum(album, result.content)
         },
       })
     },
-    saveAlbum (action, album, inputValue) {
+    renameAlbum (album, inputValue) {
       try {
         const albumName = (inputValue || '').trim()
         verifyFileName(albumName)
-        const isRename = action === 'rename'
-        const request = isRename
-          ? ReName({
-            parentId: album.parentId,
-            key: album.key,
-            fileName: albumName,
-            isDir: 0,
-          })
-          : MkDir({
-            parentId: -1,
-            fileName: albumName,
-          })
-        request.then(() => {
-          const successMessage = isRename ? '相册重命名成功' : '相册创建成功'
-          this.$toast.success(successMessage)
+        ReName({
+          parentId: album.parentId,
+          key: album.key,
+          fileName: albumName,
+          isDir: 0,
+        }).then(() => {
+          this.$toast.success('相册重命名成功')
           app.emitter.emit(ALBUM_UPDATED, {
-            action: isRename ? 'rename' : 'create',
-            albumId: isRename ? album.id : null,
-            parentId: isRename ? album.parentId : -1,
+            action: 'rename',
+            albumId: album.id,
+            parentId: album.parentId,
           })
         }).catch(error => this.$toast(error.msg || '相册操作失败'))
       } catch (error) {
@@ -357,6 +356,15 @@ create.Component(stores, {
     },
     onImgClick (e) {
       const fileKey = e.detail.key
+      if (this.ignoredTap && this.ignoredTap.key === fileKey
+        && Date.now() < this.ignoredTap.expiresAt) {
+        this.ignoredTap = null
+        return
+      }
+      if (this.data.selectionMode) {
+        this.toggleImageSelection(fileKey)
+        return
+      }
       const currentImg = this.data.allImgs.find(item => item.key === fileKey)
       const current = currentImg && currentImg.fileOrigin && currentImg.fileOrigin.previewUrl
       if (!current) {
@@ -374,6 +382,75 @@ create.Component(stores, {
         urls, // 需要预览的图片http链接列表
         showmenu: true
       })
+    },
+    onImgLongPress (e) {
+      if (this.data.deleting) return
+      const key = e.detail.key
+      this.ignoredTap = { key, expiresAt: Date.now() + 600 }
+      if (this.data.selectedKeys.includes(key)) return
+      if (this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
+        return
+      }
+      wx.vibrateShort()
+      this.setData({
+        selectionMode: true,
+        selectedKeys: [...this.data.selectedKeys, key],
+      })
+    },
+    toggleImageSelection (key) {
+      const isSelected = this.data.selectedKeys.includes(key)
+      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
+        return
+      }
+      const selectedKeys = isSelected
+        ? this.data.selectedKeys.filter(item => item !== key)
+        : [...this.data.selectedKeys, key]
+      this.setData({
+        selectionMode: selectedKeys.length > 0,
+        selectedKeys,
+      })
+    },
+    cancelSelection () {
+      if (this.data.deleting || this.data.albumPickerShow) return
+      this.setData({ selectionMode: false, selectedKeys: [] })
+    },
+    showAlbumPicker () {
+      if (!this.data.selectedKeys.length || this.data.deleting) return
+      this.setData({ albumPickerShow: true })
+    },
+    hideAlbumPicker () {
+      this.setData({ albumPickerShow: false })
+    },
+    onAlbumPickerSuccess (event) {
+      const result = event.detail || {}
+      this.setData({
+        albumPickerShow: false,
+        selectionMode: false,
+        selectedKeys: [],
+      })
+      app.emitter.emit(PHOTO_BATCH_MOVE_SUCCESS, result)
+      this.$toast.success(result.movedCount > 0 ? `已添加${result.movedCount}张照片` : '照片已在该相册中')
+    },
+    deleteSelectedImages () {
+      const selectedKeys = [...this.data.selectedKeys]
+      if (!selectedKeys.length || this.data.deleting) return
+      this.$showModal('删除照片', `确认将选中的${selectedKeys.length}张照片移入回收站？`).then(async () => {
+        this.setData({ deleting: true })
+        wx.showLoading({ title: '删除中', mask: true })
+        try {
+          await BatchDeleteFiles({ fileKeys: selectedKeys })
+          this.setData({ selectionMode: false, selectedKeys: [] })
+          app.emitter.emit(FILE_DELETE_SUCCESS, { parentId: null })
+          this.$toast.success('照片已移入回收站')
+        } catch (error) {
+          this.$toast(error.msg || '照片删除失败')
+        } finally {
+          wx.hideLoading()
+          this.setData({ deleting: false })
+        }
+      }).catch(() => {})
     }
   }
 })
