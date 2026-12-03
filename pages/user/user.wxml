@@ -33,6 +33,11 @@
           </view>
         </view>
       </van-skeleton>
+      <view class="user-menu" bind:tap="goToRecycle">
+        <view class="user-menu__icon"><van-icon name="delete-o" size="40rpx" /></view>
+        <text class="user-menu__title">回收站</text>
+        <van-icon name="arrow" color="#b7b9c0" />
+      </view>
       <view class="user-info__btn">
         <van-button
           size="large"

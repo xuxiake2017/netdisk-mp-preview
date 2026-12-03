@@ -1,0 +1,70 @@
+<wxs module="file" src="../../common/wxs/file.wxs"></wxs>
+<view class="recycle-page">
+  <custom-nav title="回收站" bind:on-ready="onNavReady"></custom-nav>
+  <scroll-view
+    class="recycle-scroll"
+    style="height: calc(100vh - {{ customNavHeight }}px);"
+    scroll-y
+    enable-back-to-top
+    refresher-enabled
+    refresher-triggered="{{ refresherTriggered }}"
+    lower-threshold="100"
+    show-scrollbar="{{ false }}"
+    bindrefresherrefresh="onRefresh"
+    bindscrolltolower="onLoadMore"
+  >
+    <view class="recycle-content">
+      <view class="recycle-notice">
+        <van-icon name="clock-o" size="42rpx" color="#717278" />
+        <text>文件将在删除后30天自动清理</text>
+      </view>
+
+      <block wx:for="{{ groups }}" wx:key="dateKey" wx:for-item="group">
+        <view class="recycle-group__title">{{ group.title }}</view>
+        <view class="recycle-grid">
+          <view
+            wx:for="{{ group.items }}"
+            wx:key="recycleId"
+            class="recycle-item {{ selectedMap[item.recycleId] ? 'recycle-item--selected' : '' }}"
+            data-item="{{ item }}"
+            bind:tap="onItemTap"
+            bind:longpress="onItemLongPress"
+          >
+            <image
+              wx:if="{{ item.coverUrl }}"
+              class="recycle-item__cover"
+              src="{{ item.coverUrl }}"
+              mode="aspectFill"
+              lazy-load
+            />
+            <view wx:else class="recycle-item__file">
+              <view class="icon-svg {{ file.fileIcoFilter(item.fileType) }} recycle-item__file-icon"></view>
+              <text class="recycle-item__name">{{ item.fileName }}</text>
+            </view>
+            <view wx:if="{{ item.fileType === 4 && item.coverUrl }}" class="recycle-item__play">
+              <van-icon name="play-circle-o" size="52rpx" color="#fff" />
+            </view>
+            <view class="recycle-item__days">剩{{ item.remainingDays }}天</view>
+            <view wx:if="{{ selectionMode }}" class="recycle-item__select {{ selectedMap[item.recycleId] ? 'recycle-item__select--active' : '' }}">
+              <van-icon wx:if="{{ selectedMap[item.recycleId] }}" name="success" size="28rpx" color="#fff" />
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view wx:if="{{ loading }}" class="recycle-loading"><van-loading vertical>加载中...</van-loading></view>
+      <common-show-empty wx:if="{{ !loading && items.length === 0 }}"></common-show-empty>
+      <load-finished wx:if="{{ finished && items.length > 0 }}"></load-finished>
+    </view>
+  </scroll-view>
+  <photo-selection-bar
+    wx:if="{{ selectionMode }}"
+    deleting="{{ operating }}"
+    primary-text="恢复"
+    primary-icon="replay"
+    danger-text="彻底删除"
+    bind:cancel="cancelSelection"
+    bind:add="restoreSelected"
+    bind:delete="deleteSelected"
+  ></photo-selection-bar>
+</view>

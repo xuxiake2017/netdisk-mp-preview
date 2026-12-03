@@ -1,0 +1,11 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "custom-nav": "/components/CustomNav/CustomNav",
+    "photo-selection-bar": "/components/PhotoSelectionBar/PhotoSelectionBar",
+    "common-show-empty": "/components/CommonShowEmpty/CommonShowEmpty",
+    "load-finished": "/components/LoadFinished/LoadFinished",
+    "van-icon": "@vant/weapp/icon/index",
+    "van-loading": "@vant/weapp/loading/index"
+  }
+}

@@ -7,7 +7,8 @@
     "pages/fileMove/fileMove",
     "pages/searchPage/searchPage",
     "pages/MediaPreview/MediaPreview",
-    "pages/UserInfo/UserInfo"
+    "pages/UserInfo/UserInfo",
+    "pages/recycle/recycle"
   ],
   "entryPagePath": "pages/IndexPage/IndexPage",
   "window": {

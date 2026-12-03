@@ -106,6 +106,9 @@ export const get = (url, data, options) => {
 export const post = (url, data, options) => {
   return request(url, 'post', data, options)
 }
+export const del = (url, data, options) => {
+  return request(url, 'delete', data, options)
+}
 export const postJSON = async (url, data) => {
   const token = await getToken()
   return request(url, 'post', data, {

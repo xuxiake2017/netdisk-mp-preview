@@ -23,3 +23,28 @@
 .user-info__btn {
   margin-top: 80rpx;
 }
+.user-menu {
+  display: flex;
+  align-items: center;
+  height: 104rpx;
+  margin-top: 54rpx;
+  padding: 0 28rpx;
+  border-radius: 20rpx;
+  background: #f7f7f9;
+}
+.user-menu__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 20rpx;
+  border-radius: 18rpx;
+  color: #6751f5;
+  background: #ebe8ff;
+}
+.user-menu__title {
+  flex: 1;
+  font-size: 30rpx;
+  font-weight: 600;
+}

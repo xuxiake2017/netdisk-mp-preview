@@ -4,6 +4,7 @@
     "custom-progress": "/pages/user/components/CustomProgress",
     "van-skeleton": "@vant/weapp/skeleton/index",
     "van-button": "@vant/weapp/button/index",
+    "van-icon": "@vant/weapp/icon/index",
     "no-auth": "/components/NoAuth/NoAuth"
   },
   "component": true

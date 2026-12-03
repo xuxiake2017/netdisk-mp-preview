@@ -21,3 +21,6 @@ export const ALBUM_UPDATED = 'ALBUM_UPDATED'
 
 // 用户资料更新成功
 export const USER_INFO_UPDATED = 'USER_INFO_UPDATED'
+
+// 回收站文件恢复成功
+export const RECYCLE_RESTORE_SUCCESS = 'RECYCLE_RESTORE_SUCCESS'

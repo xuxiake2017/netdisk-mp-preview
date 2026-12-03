@@ -6,7 +6,7 @@ import { USER_STATUS_MAP } from '../../common/constant';
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import create from 'mini-stores'
 import GlobalStore from '../../stores/GlobalStore'
-import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS, USER_INFO_UPDATED } from '../../common/events';
+import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS, RECYCLE_RESTORE_SUCCESS, USER_INFO_UPDATED } from '../../common/events';
 import { setToken } from '../../conf/index';
 
 const stores = {
@@ -43,11 +43,13 @@ create.Component(stores, {
       app.emitter.on(FILE_UPLOAD_SUCCESS, this.userDataChangedHandler)
       app.emitter.on(FILE_DELETE_SUCCESS, this.userDataChangedHandler)
       app.emitter.on(USER_INFO_UPDATED, this.userDataChangedHandler)
+      app.emitter.on(RECYCLE_RESTORE_SUCCESS, this.userDataChangedHandler)
     },
     detached () {
       app.emitter.off(FILE_UPLOAD_SUCCESS, this.userDataChangedHandler)
       app.emitter.off(FILE_DELETE_SUCCESS, this.userDataChangedHandler)
       app.emitter.off(USER_INFO_UPDATED, this.userDataChangedHandler)
+      app.emitter.off(RECYCLE_RESTORE_SUCCESS, this.userDataChangedHandler)
     }
   },
   methods: {
@@ -88,6 +90,11 @@ create.Component(stores, {
     goToUserInfo () {
       wx.navigateTo({
         url: '/pages/UserInfo/UserInfo'
+      })
+    },
+    goToRecycle () {
+      wx.navigateTo({
+        url: '/pages/recycle/recycle'
       })
     },
     async onRefresherRefresh () {

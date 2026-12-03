@@ -4,11 +4,12 @@
     <text>取消</text>
   </view>
   <view class="photo-selection-bar__action photo-selection-bar__action--primary {{ deleting ? 'photo-selection-bar__action--disabled' : '' }}" bind:tap="onAdd">
-    <text class="iconfont icon-xinjianwenjianjia photo-selection-bar__icon"></text>
-    <text>添加到</text>
+    <van-icon wx:if="{{ primaryIcon }}" name="{{ primaryIcon }}" size="42rpx" />
+    <text wx:else class="iconfont icon-xinjianwenjianjia photo-selection-bar__icon"></text>
+    <text>{{ primaryText }}</text>
   </view>
   <view class="photo-selection-bar__action photo-selection-bar__action--danger {{ deleting ? 'photo-selection-bar__action--disabled' : '' }}" bind:tap="onDelete">
     <van-icon name="delete-o" size="42rpx" />
-    <text>删除</text>
+    <text>{{ dangerText }}</text>
   </view>
 </view>

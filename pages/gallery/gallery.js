@@ -11,6 +11,7 @@ import {
   FILE_UPLOAD_SUCCESS,
   MOVE_FILE_SUCCESS,
   PHOTO_BATCH_MOVE_SUCCESS,
+  RECYCLE_RESTORE_SUCCESS,
 } from '../../common/events'
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
@@ -97,6 +98,7 @@ create.Component(stores, {
         if (this.data.activeView === 'albums') this.resetAlbumList()
       }
       app.emitter.on(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
+      app.emitter.on(RECYCLE_RESTORE_SUCCESS, this.fileListChangedHandler)
     },
     detached () {
       app.emitter.off(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
@@ -104,6 +106,7 @@ create.Component(stores, {
       app.emitter.off(ALBUM_UPDATED, this.albumUpdatedHandler)
       app.emitter.off(MOVE_FILE_SUCCESS, this.albumMovedHandler)
       app.emitter.off(PHOTO_BATCH_MOVE_SUCCESS, this.photoBatchMovedHandler)
+      app.emitter.off(RECYCLE_RESTORE_SUCCESS, this.fileListChangedHandler)
     }
   },
   methods: {
