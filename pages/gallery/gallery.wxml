@@ -32,7 +32,8 @@
         <view wx:if="{{ loading }}" class="u-text-center u-p-t-20 u-p-b-20">
           <van-loading size="45rpx" vertical>加载中...</van-loading>
         </view>
-        <load-finished wx:if="{{ finished }}"></load-finished>
+        <common-show-empty wx:if="{{ !loading && allImgs.length === 0 }}"></common-show-empty>
+        <load-finished wx:if="{{ finished && allImgs.length > 0 }}"></load-finished>
       </view>
     </scroll-view>
 
@@ -81,7 +82,6 @@
             <view class="album-card__meta">{{ item.directImageCount }}项</view>
           </view>
         </view>
-        <common-show-empty wx:if="{{ !albumLoading && albumList.length === 0 }}"></common-show-empty>
         <load-finished wx:if="{{ albumListFinished && albumList.length > 0 }}"></load-finished>
 
         <view wx:if="{{ albumLoading }}" class="u-text-center u-p-t-30 u-p-b-30">
