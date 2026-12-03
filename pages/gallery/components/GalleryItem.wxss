@@ -49,3 +49,18 @@
   border-color: #6149f6;
   background: #6149f6;
 }
+.gallery-item__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70rpx;
+  height: 70rpx;
+  border: 3rpx solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .38);
+  transform: translate(-50%, -50%);
+}

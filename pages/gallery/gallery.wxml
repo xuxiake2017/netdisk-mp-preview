@@ -63,7 +63,7 @@
               <van-icon wx:else name="photo-o" size="72rpx" color="#ffffff" />
             </view>
             <view class="album-card__name">全部照片</view>
-            <view class="album-card__meta">{{ pagination.total }}张</view>
+            <view class="album-card__meta">{{ pagination.total }}项</view>
           </view>
           <view class="album-card" wx:for="{{ albumList }}" wx:key="id" data-id="{{ item.id }}" bind:tap="onAlbumClick" catch:longpress="onAlbumOption">
             <view class="album-card__cover">
@@ -77,7 +77,7 @@
               </view>
             </view>
             <view class="album-card__name">{{ item.name }}</view>
-            <view class="album-card__meta">{{ item.directImageCount }}张</view>
+            <view class="album-card__meta">{{ item.directImageCount }}项</view>
           </view>
         </view>
         <common-show-empty wx:if="{{ !albumLoading && albumList.length === 0 }}"></common-show-empty>

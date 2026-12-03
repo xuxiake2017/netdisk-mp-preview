@@ -9,7 +9,7 @@
   <view class="album-picker">
     <view class="album-picker__header">
       <view class="album-picker__title">添加到相册</view>
-      <view class="album-picker__subtitle">已选择 {{ fileKeys.length }} 张照片</view>
+      <view class="album-picker__subtitle">已选择 {{ fileKeys.length }} 个文件</view>
     </view>
     <view class="album-picker__create" bind:tap="onCreateAlbum">
       <view class="album-picker__create-icon">
@@ -37,7 +37,7 @@
         </view>
         <view class="album-picker__info">
           <view class="album-picker__name">{{ item.name }}</view>
-          <view class="album-picker__path">{{ item.pathName || item.name }} · {{ item.directImageCount }}张</view>
+          <view class="album-picker__path">{{ item.pathName || item.name }} · {{ item.directImageCount }}项</view>
         </view>
         <van-icon name="arrow" size="28rpx" color="#b2b3ba" />
       </view>

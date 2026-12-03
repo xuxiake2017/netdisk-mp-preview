@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import commonBehaviors from '../../common/behaviors/commonBehaviors'
 import { DeleteRecycle, GetRecycleList, RestoreRecycle } from '../../api/recycle'
 import { RECYCLE_RESTORE_SUCCESS } from '../../common/events'
+import { FILE_TYPE } from '../../utils/fileUtils'
 
 const app = getApp()
 const MAX_SELECTION_COUNT = 100
@@ -22,6 +23,7 @@ Component({
     selectedIds: [],
     selectedMap: {},
     operating: false,
+    FILE_TYPE,
   },
   lifetimes: {
     attached () {
@@ -57,8 +59,8 @@ Component({
       const overTime = new Date(item.overTime).getTime()
       const remainingDays = Math.max(0, Math.ceil((overTime - Date.now()) / DAY_MS))
       let coverUrl = ''
-      if (item.fileType === 2) coverUrl = item.previewUrl || ''
-      if (item.fileType === 4) coverUrl = item.thumbnailUrl || ''
+      if (item.fileType === FILE_TYPE.FILE_TYPE_OF_PIC) coverUrl = item.previewUrl || ''
+      if (item.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO) coverUrl = item.thumbnailUrl || ''
       return { ...item, remainingDays, coverUrl }
     },
     groupItems (items) {
@@ -97,9 +99,26 @@ Component({
         this.toggleItem(item.recycleId)
         return
       }
-      if (item.fileType === 2 && item.coverUrl) {
-        const urls = this.data.items.filter(file => file.fileType === 2 && file.coverUrl).map(file => file.coverUrl)
+      if (item.fileType === FILE_TYPE.FILE_TYPE_OF_PIC && item.coverUrl) {
+        const urls = this.data.items
+          .filter(file => file.fileType === FILE_TYPE.FILE_TYPE_OF_PIC && file.coverUrl)
+          .map(file => file.coverUrl)
         wx.previewImage({ current: item.coverUrl, urls })
+        return
+      }
+      if (item.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO) {
+        if (!item.previewUrl) {
+          this.$toast('视频正在处理中，暂时无法预览')
+          return
+        }
+        wx.previewMedia({
+          sources: [{
+            url: item.previewUrl,
+            type: 'video',
+            poster: item.thumbnailUrl,
+          }],
+          showmenu: true,
+        })
       }
     },
     toggleItem (recycleId) {

@@ -15,6 +15,7 @@ import {
 } from '../../common/events'
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
+import { FILE_TYPE } from '../../utils/fileUtils'
 
 const stores = {
   '$data': GlobalStore,
@@ -22,6 +23,10 @@ const stores = {
 
 const app = getApp()
 const MAX_BATCH_OPERATION_COUNT = 100
+const getMediaCoverUrl = item => item && item.fileOrigin &&
+  (item.fileOrigin.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO
+    ? item.fileMedia && item.fileMedia.thumbnailUrl
+    : item.fileOrigin.previewUrl)
 
 create.Component(stores, {
   behaviors: [
@@ -321,7 +326,7 @@ create.Component(stores, {
         } = result.data
         const nextAllImgs = this.data.allImgs.concat(list_)
         const allPhotoCoverUrls = [...new Set(nextAllImgs
-          .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
+          .map(getMediaCoverUrl)
           .filter(Boolean))].slice(0, 4)
         let finished = false
         // 判断是否结束加载
@@ -369,6 +374,22 @@ create.Component(stores, {
         return
       }
       const currentImg = this.data.allImgs.find(item => item.key === fileKey)
+      if (currentImg && currentImg.fileOrigin && currentImg.fileOrigin.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO) {
+        const previewUrl = currentImg.fileOrigin.previewUrl
+        if (!previewUrl) {
+          this.$toast('视频正在处理中，请稍后再试')
+          return
+        }
+        wx.previewMedia({
+          sources: [{
+            url: previewUrl,
+            type: 'video',
+            poster: currentImg.fileMedia && currentImg.fileMedia.thumbnailUrl,
+          }],
+          showmenu: true,
+        })
+        return
+      }
       const current = currentImg && currentImg.fileOrigin && currentImg.fileOrigin.previewUrl
       if (!current) {
         wx.showToast({
@@ -378,6 +399,7 @@ create.Component(stores, {
         return
       }
       const urls = this.data.allImgs
+        .filter(item => item.fileOrigin && item.fileOrigin.fileType !== FILE_TYPE.FILE_TYPE_OF_VIDEO)
         .map(item => item.fileOrigin && item.fileOrigin.previewUrl)
         .filter(Boolean)
       wx.previewImage({
@@ -392,7 +414,7 @@ create.Component(stores, {
       this.ignoredTap = { key, expiresAt: Date.now() + 600 }
       if (this.data.selectedKeys.includes(key)) return
       if (this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
         return
       }
       wx.vibrateShort()
@@ -404,7 +426,7 @@ create.Component(stores, {
     toggleImageSelection (key) {
       const isSelected = this.data.selectedKeys.includes(key)
       if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}张照片`)
+        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
         return
       }
       const selectedKeys = isSelected
@@ -434,21 +456,21 @@ create.Component(stores, {
         selectedKeys: [],
       })
       app.emitter.emit(PHOTO_BATCH_MOVE_SUCCESS, result)
-      this.$toast.success(result.movedCount > 0 ? `已添加${result.movedCount}张照片` : '照片已在该相册中')
+      this.$toast.success(result.movedCount > 0 ? `已添加${result.movedCount}个文件` : '文件已在该相册中')
     },
     deleteSelectedImages () {
       const selectedKeys = [...this.data.selectedKeys]
       if (!selectedKeys.length || this.data.deleting) return
-      this.$showModal('删除照片', `确认将选中的${selectedKeys.length}张照片移入回收站？`).then(async () => {
+      this.$showModal('删除文件', `确认将选中的${selectedKeys.length}个文件移入回收站？`).then(async () => {
         this.setData({ deleting: true })
         wx.showLoading({ title: '删除中', mask: true })
         try {
           await BatchDeleteFiles({ fileKeys: selectedKeys })
           this.setData({ selectionMode: false, selectedKeys: [] })
           app.emitter.emit(FILE_DELETE_SUCCESS, { parentId: null })
-          this.$toast.success('照片已移入回收站')
+          this.$toast.success('文件已移入回收站')
         } catch (error) {
-          this.$toast(error.msg || '照片删除失败')
+          this.$toast(error.msg || '文件删除失败')
         } finally {
           wx.hideLoading()
           this.setData({ deleting: false })

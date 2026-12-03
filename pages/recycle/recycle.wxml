@@ -41,7 +41,7 @@
               <view class="icon-svg {{ file.fileIcoFilter(item.fileType) }} recycle-item__file-icon"></view>
               <text class="recycle-item__name">{{ item.fileName }}</text>
             </view>
-            <view wx:if="{{ item.fileType === 4 && item.coverUrl }}" class="recycle-item__play">
+            <view wx:if="{{ item.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO && item.coverUrl }}" class="recycle-item__play">
               <van-icon name="play-circle-o" size="52rpx" color="#fff" />
             </view>
             <view class="recycle-item__days">剩{{ item.remainingDays }}天</view>

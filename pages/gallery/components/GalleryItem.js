@@ -2,6 +2,7 @@ import { behavior as computedBehavior } from 'miniprogram-computed';
 import dayjs from 'dayjs';
 import commonBehaviors from '../../../common/behaviors/commonBehaviors';
 import { styleObj2StyleStr } from '../../../utils/util';
+import { FILE_TYPE } from '../../../utils/fileUtils'
 
 Component({
 
@@ -37,6 +38,7 @@ Component({
    * 组件的初始数据
    */
   data: {
+    FILE_TYPE,
     imgWidth: 0,
     imgList: [],
     imgDate: '',
