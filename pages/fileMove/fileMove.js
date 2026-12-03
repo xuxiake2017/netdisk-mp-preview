@@ -7,7 +7,7 @@ import {
   MkDir,
 } from '../../api/file';
 import { styleObj2StyleStr } from '../../utils/util';
-import { MOVE_FILE_SUCCESS } from '../../common/events';
+import { ALBUM_UPDATED, MOVE_FILE_SUCCESS } from '../../common/events';
 import { verifyFileName } from '../../utils/validate';
 const app = getApp()
 
@@ -168,6 +168,11 @@ Component({ // 使用 Component 构造器构造页面
           this.$toast.success('新建文件夹成功！')
           this.setData({
             dialogShow: false,
+          })
+          this.$emit(ALBUM_UPDATED, {
+            action: 'create',
+            albumId: res.data && res.data.id,
+            parentId: params.parentId,
           })
           this.ListAllDirWrap()
         }).catch(res => {

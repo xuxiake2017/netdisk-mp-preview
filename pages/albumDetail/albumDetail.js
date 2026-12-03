@@ -122,7 +122,11 @@ Component({
             'album.name': albumName,
           })
           this.$toast.success('相册重命名成功')
-          app.emitter.emit(ALBUM_UPDATED)
+          app.emitter.emit(ALBUM_UPDATED, {
+            action: 'rename',
+            albumId: this.data.album.id,
+            parentId: this.data.album.parentId,
+          })
         }).catch(error => this.$toast(error.msg || '相册重命名失败'))
       } catch (error) {
         this.$toast(error.message)
@@ -132,7 +136,16 @@ Component({
       this.$showModal('删除相册', `确认将“${this.data.album.name}”及其中内容移入回收站？`).then(() => {
         DeleteFile({ fileKey: this.data.album.key }).then(() => {
           this.$toast.success('相册已移入回收站')
-          app.emitter.emit(FILE_DELETE_SUCCESS)
+          app.emitter.emit(ALBUM_UPDATED, {
+            action: 'delete',
+            albumId: this.data.album.id,
+            parentId: this.data.album.parentId,
+          })
+          app.emitter.emit(FILE_DELETE_SUCCESS, {
+            fileId: this.data.album.id,
+            parentId: this.data.album.parentId,
+            rootListAlreadyNotified: true,
+          })
           wx.navigateBack()
         }).catch(error => this.$toast(error.msg || '相册删除失败'))
       }).catch(() => {})
@@ -272,7 +285,9 @@ Component({
         try {
           await BatchDeleteFiles({ fileKeys: selectedKeys })
           this.setData({ selectionMode: false, selectedKeys: [] })
-          app.emitter.emit(FILE_DELETE_SUCCESS)
+          app.emitter.emit(FILE_DELETE_SUCCESS, {
+            parentId: this.data.isAllPhotos ? null : this.data.albumId,
+          })
           await this.resetAlbumDetail()
           this.$toast.success('照片已移入回收站')
         } catch (error) {

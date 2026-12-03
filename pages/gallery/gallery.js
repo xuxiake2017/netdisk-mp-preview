@@ -63,15 +63,16 @@ create.Component(stores, {
       })
       this.fileListChangedHandler = () => {
         this.resetImgList()
+        this.albumListLoaded = false
         if (this.data.activeView === 'albums') {
-          this.albumListLoaded = false
           this.resetAlbumList()
         }
       }
       app.emitter.on(FILE_UPLOAD_SUCCESS, this.fileListChangedHandler)
       app.emitter.on(FILE_DELETE_SUCCESS, this.fileListChangedHandler)
-      this.albumUpdatedHandler = () => {
+      this.albumUpdatedHandler = (change = {}) => {
         this.albumListLoaded = false
+        if (change.action === 'delete') return
         if (this.data.activeView === 'albums') this.resetAlbumList()
       }
       app.emitter.on(ALBUM_UPDATED, this.albumUpdatedHandler)
@@ -263,7 +264,11 @@ create.Component(stores, {
         request.then(() => {
           const successMessage = isRename ? '相册重命名成功' : '相册创建成功'
           this.$toast.success(successMessage)
-          this.resetAlbumList()
+          app.emitter.emit(ALBUM_UPDATED, {
+            action: isRename ? 'rename' : 'create',
+            albumId: isRename ? album.id : null,
+            parentId: isRename ? album.parentId : -1,
+          })
         }).catch(error => this.$toast(error.msg || '相册操作失败'))
       } catch (error) {
         this.$toast(error.message)
@@ -273,8 +278,16 @@ create.Component(stores, {
       this.$showModal('删除相册', `确认删除“${album.name}”及其全部内容？`).then(() => {
         DeleteFile({ fileKey: album.key }).then(() => {
           this.$toast.success('相册已移入回收站')
-          this.resetImgList()
-          this.resetAlbumList()
+          app.emitter.emit(ALBUM_UPDATED, {
+            action: 'delete',
+            albumId: album.id,
+            parentId: album.parentId,
+          })
+          app.emitter.emit(FILE_DELETE_SUCCESS, {
+            fileId: album.id,
+            parentId: album.parentId,
+            rootListAlreadyNotified: true,
+          })
         }).catch(error => this.$toast(error.msg || '相册删除失败'))
       }).catch(() => {})
     },

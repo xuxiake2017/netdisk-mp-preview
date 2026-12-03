@@ -59,6 +59,15 @@ Component({
         })
       })
     },
+
+    async onShow () {
+      if (!this.refreshAfterMove || this.data.showSearchHistory) return
+      this.refreshAfterMove = false
+      const res = await this.resetFileList()
+      if (res) {
+        this.setData({ searchResult: res.data.pageInfo.total })
+      }
+    },
   
     /**
      * 页面相关事件处理函数--监听用户下拉动作

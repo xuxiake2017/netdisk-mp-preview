@@ -12,7 +12,7 @@ import { behavior as computedBehavior } from 'miniprogram-computed';
 import dayjs from 'dayjs';
 import commonBehaviors from './commonBehaviors';
 import { verifyFileName } from '../../utils/validate';
-import { FILE_DELETE_SUCCESS, FILE_UPLOAD_SUCCESS } from '../events';
+import { ALBUM_UPDATED, FILE_DELETE_SUCCESS, FILE_RENAME_SUCCESS, FILE_UPLOAD_SUCCESS } from '../events';
 import { uploadFile } from '../../utils/request';
 
 const app = getApp()
@@ -199,6 +199,7 @@ export default Behavior({
           break
         case 'move':
           app.globalData.moveOptFile = this.data.optFile
+          this.refreshAfterMove = true
           wx.navigateTo({
             url: '/pages/fileMove/fileMove'
           })
@@ -283,8 +284,11 @@ export default Behavior({
     reNameHandler () {
       try {
         verifyFileName(this.data.fileName)
+        const parentId = this.data.optFile.parentId == null
+          ? this.data.filters.parentId
+          : this.data.optFile.parentId
         const params = {
-          parentId: this.data.filters.parentId,
+          parentId,
           key: this.data.optFile.key,
           fileName: this.data.fileName,
           isDir: this.data.optFile.isDir
@@ -292,13 +296,25 @@ export default Behavior({
         ReName(params).then(res => {
           this.$toast.success('重命名成功！')
           this.setData({
-            'pagination.pageNum': 1,
-            fileList: [],
-          })
-          this.setData({
             optDialogShow: false
           })
-          this.getFileList()
+          const isDirectory = Number(this.data.optFile.isDir) === 0
+            || Number(this.data.optFile.fileType) === app.globalData.FILE_TYPE.FILE_TYPE_OF_DIR
+          if (isDirectory) {
+            app.emitter.emit(ALBUM_UPDATED, {
+              action: 'rename',
+              albumId: this.data.optFile.id,
+              parentId: params.parentId,
+              source: this,
+            })
+          } else if (Number(params.parentId) === -1) {
+            app.emitter.emit(FILE_RENAME_SUCCESS, {
+              fileId: this.data.optFile.id,
+              parentId: params.parentId,
+              source: this,
+            })
+          }
+          this.resetFileList()
         }).catch(res => {
           this.$toast(res.msg || '重命名失败！')
         })
@@ -318,13 +334,15 @@ export default Behavior({
         MkDir(params).then(res => {
           this.$toast.success('新建文件夹成功！')
           this.setData({
-            'pagination.pageNum': 1,
-            fileList: [],
-          })
-          this.setData({
             optDialogShow: false
           })
-          this.getFileList()
+          app.emitter.emit(ALBUM_UPDATED, {
+            action: 'create',
+            albumId: res.data && res.data.id,
+            parentId: params.parentId,
+            source: this,
+          })
+          this.resetFileList()
         }).catch(res => {
           this.$toast(res.msg || '新建文件夹失败！')
         })
@@ -433,7 +451,9 @@ export default Behavior({
       const failedResults = results.filter(item => !item.success)
 
       if (successCount > 0) {
-        app.emitter.emit(FILE_UPLOAD_SUCCESS)
+        app.emitter.emit(FILE_UPLOAD_SUCCESS, {
+          parentId: this.data.filters.parentId,
+        })
         this.resetFileList()
       }
 
@@ -504,8 +524,18 @@ export default Behavior({
         }
         DeleteFile(params).then((result) => {
           this.$toast.success('删除成功！')
-          app.emitter.emit(FILE_DELETE_SUCCESS)
-          this.resetFileList()
+          app.emitter.emit(FILE_DELETE_SUCCESS, {
+            fileId: this.data.optFile.id,
+            parentId: this.data.optFile.parentId == null
+              ? this.data.filters.parentId
+              : this.data.optFile.parentId,
+            source: this,
+          })
+          this.resetFileList().then(res => {
+            if (res && Object.prototype.hasOwnProperty.call(this.data, 'searchResult')) {
+              this.setData({ searchResult: res.data.pageInfo.total })
+            }
+          })
         }).catch((err) => {
           this.$toast('删除失败！')
         });

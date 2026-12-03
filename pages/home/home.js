@@ -1,5 +1,11 @@
 import fileListBehaviors from '../../common/behaviors/fileListBehaviors';
-import { AUTO_LOGIN_COMPLATE, MOVE_FILE_SUCCESS } from '../../common/events';
+import {
+  ALBUM_UPDATED,
+  AUTO_LOGIN_COMPLATE,
+  FILE_DELETE_SUCCESS,
+  FILE_RENAME_SUCCESS,
+  MOVE_FILE_SUCCESS,
+} from '../../common/events';
 import create from 'mini-stores'
 import GlobalStore from '../../stores/GlobalStore'
 
@@ -94,12 +100,36 @@ create.Component(stores, {
           this.resetFileList()
         }
       }
+      this.albumUpdatedHandler = (change = {}) => {
+        if (change.source === this) return
+        if (change.parentId == null || Number(change.parentId) === -1) {
+          this.resetFileList()
+        }
+      }
+      this.fileDeletedHandler = (change = {}) => {
+        if (change.source === this || change.rootListAlreadyNotified) return
+        if (change.parentId == null || Number(change.parentId) === -1) {
+          this.resetFileList()
+        }
+      }
+      this.fileRenamedHandler = (change = {}) => {
+        if (change.source === this) return
+        if (Number(change.parentId) === -1) {
+          this.resetFileList()
+        }
+      }
       app.emitter.once(AUTO_LOGIN_COMPLATE, this.autoLoginCompleteHandler)
       app.emitter.on(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
+      app.emitter.on(ALBUM_UPDATED, this.albumUpdatedHandler)
+      app.emitter.on(FILE_DELETE_SUCCESS, this.fileDeletedHandler)
+      app.emitter.on(FILE_RENAME_SUCCESS, this.fileRenamedHandler)
     },
     detached () {
       app.emitter.off(AUTO_LOGIN_COMPLATE, this.autoLoginCompleteHandler)
       app.emitter.off(MOVE_FILE_SUCCESS, this.moveFileSuccessHandler)
+      app.emitter.off(ALBUM_UPDATED, this.albumUpdatedHandler)
+      app.emitter.off(FILE_DELETE_SUCCESS, this.fileDeletedHandler)
+      app.emitter.off(FILE_RENAME_SUCCESS, this.fileRenamedHandler)
     }
   },
   
