@@ -1,5 +1,6 @@
 <block wx:if="{{ !$data.showNoAuth }}">
   <view class="gallery-view-switch">
+    <view class="gallery-view-switch__indicator {{ activeView === 'albums' ? 'gallery-view-switch__indicator--right' : '' }}"></view>
     <view class="gallery-view-switch__item {{ activeView === 'photos' ? 'gallery-view-switch__item--active' : '' }}" data-view="photos" bind:tap="onViewChange">照片</view>
     <view class="gallery-view-switch__item {{ activeView === 'albums' ? 'gallery-view-switch__item--active' : '' }}" data-view="albums" bind:tap="onViewChange">相册</view>
   </view>
@@ -7,7 +8,7 @@
   <view class="gallery-view-content">
     <scroll-view
       wx:if="{{ activeView === 'photos' }}"
-      class="full-w-h"
+      class="full-w-h gallery-view-pane gallery-view-pane--photos"
       scroll-y
       refresher-enabled
       refresher-triggered="{{ refresherTriggered }}"
@@ -37,7 +38,7 @@
 
     <scroll-view
       wx:else
-      class="full-w-h"
+      class="full-w-h gallery-view-pane gallery-view-pane--albums"
       scroll-y
       refresher-enabled
       refresher-triggered="{{ albumRefresherTriggered }}"
