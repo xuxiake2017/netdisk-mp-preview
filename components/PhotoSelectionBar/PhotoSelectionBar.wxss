@@ -3,6 +3,7 @@
 .photo-selection-bar {
   position: fixed;
   right: 36rpx;
+  bottom: 8rpx;
   bottom: calc(8rpx + constant(safe-area-inset-bottom));
   bottom: calc(8rpx + env(safe-area-inset-bottom));
   left: 36rpx;
@@ -20,6 +21,11 @@
   box-shadow: 0 12rpx 36rpx rgba(20, 24, 40, .16);
   animation: photo-selection-bar-in .24s cubic-bezier(.22, .8, .32, 1) both;
   will-change: transform, opacity;
+}
+
+.photo-selection-bar--contained {
+  position: absolute;
+  bottom: 8rpx;
 }
 
 @keyframes photo-selection-bar-in {

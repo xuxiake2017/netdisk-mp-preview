@@ -8,17 +8,26 @@
   <view class="gallery-view-content">
     <scroll-view
       wx:if="{{ activeView === 'photos' }}"
-      class="full-w-h gallery-view-pane gallery-view-pane--photos"
+      class="full-w-h gallery-view-pane gallery-view-pane--photos photo-selection-scroll"
       scroll-y
-      refresher-enabled
+      scroll-top="{{ photoDragScrollTop }}"
+      refresher-enabled="{{ !photoDragActive }}"
       refresher-triggered="{{ refresherTriggered }}"
       enable-back-to-top
       lower-threshold="{{ 100 }}"
       show-scrollbar="{{ false }}"
+      catch:touchmove="{{ selectionMode ? 'onPhotoTouchMove' : '' }}"
+      bind:scroll="{{ photoDragActive ? 'onPhotoDragScroll' : '' }}"
       bindrefresherrefresh="onRefresherRefresh"
       bindscrolltolower="onScrollToLower"
     >
-      <view class="gallery-photo-page u-p-t-30 u-p-b-30">
+      <view
+        class="gallery-photo-page u-p-t-30 u-p-b-30 photo-selection-grid"
+        capture-bind:touchstart="onPhotoTouchStart"
+        catch:touchmove="{{ photoDragActive ? 'onPhotoTouchMove' : '' }}"
+        bind:touchend="onPhotoTouchEnd"
+        bind:touchcancel="cancelPhotoDrag"
+      >
         <gallery-item
           wx:key="index"
           wx:for="{{ imgList }}"
@@ -26,6 +35,7 @@
           window-width="{{ windowWidth }}"
           selection-mode="{{ selectionMode }}"
           selected-keys="{{ selectedKeys }}"
+          bind:imgtouchstart="onPhotoTileTouchStart"
           bind:imgclick="onImgClick"
           bind:imglongpress="onImgLongPress"
         ></gallery-item>
@@ -92,6 +102,7 @@
   </view>
   <photo-selection-bar
     wx:if="{{ activeView === 'photos' && selectionMode }}"
+    anchor-to-container="{{ true }}"
     deleting="{{ deleting }}"
     bind:cancel="cancelSelection"
     bind:add="showAlbumPicker"

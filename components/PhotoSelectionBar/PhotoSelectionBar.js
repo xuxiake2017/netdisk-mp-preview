@@ -1,5 +1,6 @@
 Component({
   properties: {
+    anchorToContainer: Boolean,
     deleting: {
       type: Boolean,
       value: false,

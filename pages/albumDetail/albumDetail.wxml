@@ -8,18 +8,27 @@
     ></custom-nav>
   </view>
   <scroll-view
-    class="album-detail-scroll"
+    class="album-detail-scroll photo-selection-scroll"
     style="{{ contentStyle }}"
     scroll-y
-    refresher-enabled
+    scroll-top="{{ photoDragScrollTop }}"
+    refresher-enabled="{{ !photoDragActive }}"
     refresher-triggered="{{ refresherTriggered }}"
     enable-back-to-top
     lower-threshold="{{ 100 }}"
     show-scrollbar="{{ false }}"
+    bind:touchmove="{{ selectionMode ? 'onPhotoTouchMove' : '' }}"
+    bind:scroll="{{ photoDragActive ? 'onPhotoDragScroll' : '' }}"
     bindrefresherrefresh="onRefresherRefresh"
     bindscrolltolower="onScrollToLower"
   >
-    <view class="album-detail-page">
+    <view
+      class="album-detail-page photo-selection-grid"
+      capture-bind:touchstart="onPhotoTouchStart"
+      catch:touchmove="{{ photoDragActive ? 'onPhotoTouchMove' : '' }}"
+      bind:touchend="onPhotoTouchEnd"
+      bind:touchcancel="cancelPhotoDrag"
+    >
       <gallery-item
         wx:key="index"
         wx:for="{{ imgList }}"
@@ -27,6 +36,7 @@
         window-width="{{ windowWidth }}"
         selection-mode="{{ selectionMode }}"
         selected-keys="{{ selectedKeys }}"
+        bind:imgtouchstart="onPhotoTileTouchStart"
         bind:imgclick="onImgClick"
         bind:imglongpress="onImgLongPress"
       ></gallery-item>

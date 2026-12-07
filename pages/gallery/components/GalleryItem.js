@@ -86,12 +86,13 @@ Component({
       return (this.data.windowWidth / 750) * val
     },
     onImgClick (e) {
-      const img = e.currentTarget.dataset.img
-      this.$emit('imgclick', { key: img.key })
+      this.$emit('imgclick', { key: e.currentTarget.dataset.fileKey })
+    },
+    onImgTouchStart (e) {
+      this.triggerEvent('imgtouchstart', { key: e.currentTarget.dataset.fileKey })
     },
     onImgLongPress (e) {
-      const img = e.currentTarget.dataset.img
-      this.$emit('imglongpress', { key: img.key })
+      this.$emit('imglongpress', { key: e.currentTarget.dataset.fileKey })
     }
   }
 })

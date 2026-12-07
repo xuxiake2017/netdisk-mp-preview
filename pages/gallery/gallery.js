@@ -14,6 +14,7 @@ import {
   RECYCLE_RESTORE_SUCCESS,
 } from '../../common/events'
 import commonBehaviors from '../../common/behaviors/commonBehaviors';
+import photoSelection from '../../common/behaviors/photoSelection'
 import { verifyFileName } from '../../utils/validate';
 import { FILE_TYPE } from '../../utils/fileUtils'
 
@@ -22,7 +23,6 @@ const stores = {
 }
 
 const app = getApp()
-const MAX_BATCH_OPERATION_COUNT = 100
 const getMediaCoverUrl = item => item && item.fileOrigin &&
   (item.fileOrigin.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO
     ? item.fileMedia && item.fileMedia.thumbnailUrl
@@ -32,6 +32,7 @@ create.Component(stores, {
   behaviors: [
     computedBehavior,
     commonBehaviors,
+    photoSelection,
   ],
   options: {
     // 组件样式隔离 apply-shared 表示页面 wxss 样式将影响到自定义组件
@@ -67,8 +68,6 @@ create.Component(stores, {
     albumListFinished: false,
     albumLoading: false,
     albumRefresherTriggered: false,
-    selectionMode: false,
-    selectedKeys: [],
     deleting: false,
     albumPickerShow: false,
   },
@@ -119,6 +118,7 @@ create.Component(stores, {
       const activeView = e.currentTarget.dataset.view
       if (activeView === this.data.activeView) return
       if (this.data.selectionMode) this.cancelSelection()
+      else this.cancelPhotoDrag()
       this.setData({ activeView })
       if (activeView === 'albums' && !this.albumListLoaded) {
         this.resetAlbumList()
@@ -145,6 +145,7 @@ create.Component(stores, {
       })
     },
     async resetImgList () {
+      this.cancelPhotoDrag()
       this.setData({
         pagination: {
           total: 0,
@@ -356,19 +357,13 @@ create.Component(stores, {
       } finally {
         if (requestId === this.imgListRequestId) {
           this.imgListRequestPending = false
-          this.setData({
-            loading: false,
-          })
+          this.setData({ loading: false }, () => this.refreshPhotoDragLayout())
         }
       }
     },
     onImgClick (e) {
       const fileKey = e.detail.key
-      if (this.ignoredTap && this.ignoredTap.key === fileKey
-        && Date.now() < this.ignoredTap.expiresAt) {
-        this.ignoredTap = null
-        return
-      }
+      if (this.shouldIgnorePhotoTap(fileKey)) return
       if (this.data.selectionMode) {
         this.toggleImageSelection(fileKey)
         return
@@ -408,41 +403,9 @@ create.Component(stores, {
         showmenu: true
       })
     },
-    onImgLongPress (e) {
-      if (this.data.deleting) return
-      const key = e.detail.key
-      this.ignoredTap = { key, expiresAt: Date.now() + 600 }
-      if (this.data.selectedKeys.includes(key)) return
-      if (this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
-        return
-      }
-      wx.vibrateShort()
-      this.setData({
-        selectionMode: true,
-        selectedKeys: [...this.data.selectedKeys, key],
-      })
-    },
-    toggleImageSelection (key) {
-      const isSelected = this.data.selectedKeys.includes(key)
-      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
-        return
-      }
-      const selectedKeys = isSelected
-        ? this.data.selectedKeys.filter(item => item !== key)
-        : [...this.data.selectedKeys, key]
-      this.setData({
-        selectionMode: selectedKeys.length > 0,
-        selectedKeys,
-      })
-    },
-    cancelSelection () {
-      if (this.data.deleting || this.data.albumPickerShow) return
-      this.setData({ selectionMode: false, selectedKeys: [] })
-    },
     showAlbumPicker () {
       if (!this.data.selectedKeys.length || this.data.deleting) return
+      this.cancelPhotoDrag()
       this.setData({ albumPickerShow: true })
     },
     hideAlbumPicker () {
@@ -461,6 +424,7 @@ create.Component(stores, {
     deleteSelectedImages () {
       const selectedKeys = [...this.data.selectedKeys]
       if (!selectedKeys.length || this.data.deleting) return
+      this.cancelPhotoDrag()
       this.$showModal('删除文件', `确认将选中的${selectedKeys.length}个文件移入回收站？`).then(async () => {
         this.setData({ deleting: true })
         wx.showLoading({ title: '删除中', mask: true })
