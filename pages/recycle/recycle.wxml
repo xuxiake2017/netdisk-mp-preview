@@ -2,18 +2,27 @@
 <view class="recycle-page">
   <custom-nav title="回收站" bind:on-ready="onNavReady"></custom-nav>
   <scroll-view
-    class="recycle-scroll"
+    class="recycle-scroll photo-selection-scroll"
     style="height: calc(100vh - {{ customNavHeight }}px);"
     scroll-y
+    scroll-top="{{ photoDragScrollTop }}"
     enable-back-to-top
-    refresher-enabled
+    refresher-enabled="{{ !photoDragActive }}"
     refresher-triggered="{{ refresherTriggered }}"
     lower-threshold="100"
     show-scrollbar="{{ false }}"
     bindrefresherrefresh="onRefresh"
-    bindscrolltolower="onLoadMore"
+    bindscrolltolower="onScrollToLower"
+    bind:touchmove="{{ selectionMode ? 'onPhotoTouchMove' : '' }}"
+    bind:scroll="{{ photoDragActive ? 'onPhotoDragScroll' : '' }}"
   >
-    <view class="recycle-content">
+    <view
+      class="recycle-content photo-selection-grid"
+      capture-bind:touchstart="onPhotoTouchStart"
+      catch:touchmove="{{ photoDragActive ? 'onPhotoTouchMove' : '' }}"
+      bind:touchend="onPhotoTouchEnd"
+      bind:touchcancel="cancelPhotoDrag"
+    >
       <view class="recycle-notice">
         <van-icon name="clock-o" size="42rpx" color="#717278" />
         <text>文件将在删除后30天自动清理</text>
@@ -27,8 +36,10 @@
             wx:key="recycleId"
             class="recycle-item {{ selectedMap[item.recycleId] ? 'recycle-item--selected' : '' }}"
             data-item="{{ item }}"
+            data-file-key="{{ item.recycleId }}"
+            bind:touchstart="{{ selectionMode ? 'onPhotoTileTouchStart' : '' }}"
             bind:tap="onItemTap"
-            bind:longpress="onItemLongPress"
+            bind:longpress="onImgLongPress"
           >
             <image
               wx:if="{{ item.coverUrl }}"

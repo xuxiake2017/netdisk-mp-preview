@@ -180,6 +180,11 @@ const getHorizontalReturnKey = (drag, from, point, previousTileKey, currentTile,
   return returnKey
 }
 
+const getPhotoEventKey = ({ detail, currentTarget }) => {
+  if (detail && detail.key != null) return detail.key
+  return currentTarget.dataset.fileKey
+}
+
 export default Behavior({
   data: {
     selectionMode: false,
@@ -199,6 +204,12 @@ export default Behavior({
     },
   },
   methods: {
+    getPhotoTileSelector () {
+      return '.photo-selection-grid >>> .gallery-item__img'
+    },
+    isPhotoSelectionBlocked () {
+      return this.data.deleting || this.data.albumPickerShow
+    },
     onPhotoTouchStart (e) {
       this.cancelPhotoDrag()
       if (e.touches.length === 1) {
@@ -207,11 +218,11 @@ export default Behavior({
       }
     },
     onPhotoTileTouchStart (e) {
-      if (this.photoTouch) this.photoTouch.key = e.detail.key
+      if (this.photoTouch) this.photoTouch.key = getPhotoEventKey(e)
     },
     onImgLongPress (e) {
-      if (this.data.photoDragActive || this.data.deleting || this.data.albumPickerShow) return
-      const { key } = e.detail
+      if (this.data.photoDragActive || this.isPhotoSelectionBlocked()) return
+      const key = getPhotoEventKey(e)
       this.ignoredPhotoTap = key
       const alreadySelected = this.data.selectedKeys.includes(key)
       const selectedOnLongPress = !alreadySelected && this.toggleImageSelection(key)
@@ -238,7 +249,7 @@ export default Behavior({
       drag.layoutQuery = query
       query.select('.photo-selection-scroll').fields({ rect: true, scrollOffset: true })
       query.select('.photo-selection-grid').boundingClientRect()
-      query.selectAll('.photo-selection-grid >>> .gallery-item__img').fields({ rect: true, dataset: true })
+      query.selectAll(this.getPhotoTileSelector()).fields({ rect: true, dataset: true })
       query.exec(([viewport, grid, tiles]) => {
         if (this.photoTouch !== drag || drag.layoutQuery !== query) return
         drag.layoutQuery = null
@@ -328,7 +339,7 @@ export default Behavior({
       if (!point) return
       if (!this.data.photoDragActive) {
         if (drag.ended || drag.scrolling || drag.key == null || !this.data.selectionMode
-          || this.data.deleting || this.data.albumPickerShow) return
+          || this.isPhotoSelectionBlocked()) return
 
         const distanceX = Math.abs(point.clientX - drag.point.clientX)
         const distanceY = Math.abs(point.clientY - drag.point.clientY)
@@ -490,7 +501,7 @@ export default Behavior({
       return true
     },
     cancelSelection (event) {
-      if (this.data.deleting || this.data.albumPickerShow) return
+      if (this.isPhotoSelectionBlocked()) return
       this.cancelPhotoDrag()
       if (event && event.type === 'cancel' && this.data.selectedKeys.length) {
         this.updatePhotoSelection(new Set())
