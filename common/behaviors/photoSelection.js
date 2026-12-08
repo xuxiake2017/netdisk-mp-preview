@@ -226,6 +226,7 @@ export default Behavior({
       drag.limitNotified = limitNotified
       drag.lastTouch = drag.point
       drag.pendingPoints = []
+      drag.removedKeys = new Set()
       this.setData({ photoDragActive: true }, () => {
         this.refreshPhotoDragLayout(drag)
       })
@@ -390,6 +391,7 @@ export default Behavior({
       const enteredRowWhileSelecting = action === 'select' && hits.length > 0
       let lastCrossing
       let currentTile
+      let reversedTileKey
       for (const tile of drag.tiles) {
         const crossing = getTileCrossing(from, point, tile)
         if (!crossing) continue
@@ -402,13 +404,20 @@ export default Behavior({
         if (tile.key !== previousTileKey || crossing.entry > 0) {
           hits.push({ key: tile.key, entry: crossing.entry, action })
         } else if (drag.tileTravel && hasReversedOnTile(drag.tileTravel, point, crossing.endsInside)) {
-          hits.unshift({ key: tile.key, entry: 0, action: 'deselect' })
+          reversedTileKey = tile.key
           drag.tileTravel = null
+          if (drag.horizontalTravel && drag.horizontalTravel.tile.key === tile.key) {
+            drag.horizontalTravel = null
+          }
         }
       }
       const horizontalReturnKey = getHorizontalReturnKey(drag, from, point, previousTileKey, currentTile, !action)
       if (horizontalReturnKey != null) {
-        hits.unshift({ key: horizontalReturnKey, entry: 0, action: 'deselect' })
+        if (horizontalReturnKey === previousTileKey) drag.tileTravel = null
+        hits.unshift({ key: horizontalReturnKey, entry: 0, action: 'reverse' })
+      }
+      if (reversedTileKey != null && reversedTileKey !== horizontalReturnKey) {
+        hits.unshift({ key: reversedTileKey, entry: 0, action: 'reverse' })
       }
       if (retracting) {
         drag.tileTravel = null
@@ -424,16 +433,16 @@ export default Behavior({
       if (action) {
         const rememberTurn = retracting
           ? drag.retractDistance >= PHOTO_DRAG_THRESHOLD || drag.currentRow !== previousRow || turnTile
-          : enteredRowWhileSelecting || (turnTile && turnTile.leftOnly && turnTile.key === drag.currentTileKey)
+          : enteredRowWhileSelecting || (turnTile && turnTile.action === action && turnTile.key === drag.currentTileKey)
         drag.turnTile = rememberTurn && drag.currentTileKey != null ? {
           key: drag.currentTileKey,
           x: point.clientX,
-          leftOnly: !retracting,
+          action,
         } : null
       } else if (turnTile && turnTile.key === previousTileKey) {
         const turnDistance = point.clientX - turnTile.x
         if (drag.currentTileKey !== previousTileKey || Math.abs(turnDistance) >= PHOTO_DRAG_THRESHOLD) {
-          if (!turnTile.leftOnly || turnDistance < 0) {
+          if (turnDistance < 0) {
             hits.push({ key: previousTileKey, entry: 0, action: 'deselect' })
           }
           drag.turnTile = null
@@ -444,13 +453,20 @@ export default Behavior({
       const selectedKeys = new Set(this.data.selectedKeys)
       let changed = false
       for (const { key, action } of hits) {
-        if (key === drag.longPressKey && selectedKeys.has(key)) continue
+        const wasSelected = selectedKeys.has(key)
+        if (key === drag.longPressKey && wasSelected) continue
         if (action === 'deselect') {
-          if (selectedKeys.delete(key)) changed = true
+          if (selectedKeys.delete(key)) {
+            drag.removedKeys.add(key)
+            changed = true
+          }
           continue
         }
-        if (action === 'select' && selectedKeys.has(key)) continue
+        if (action === 'select' && wasSelected) continue
+        if (action === 'reverse' && !wasSelected && !drag.removedKeys.has(key)) continue
         if (toggleSelectedKey(selectedKeys, key)) {
+          if (wasSelected) drag.removedKeys.add(key)
+          else drag.removedKeys.delete(key)
           changed = true
         } else if (!drag.limitNotified) {
           this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
