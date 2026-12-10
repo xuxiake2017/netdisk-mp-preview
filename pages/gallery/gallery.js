@@ -24,9 +24,7 @@ const stores = {
 const app = getApp()
 const MAX_BATCH_OPERATION_COUNT = 100
 const getMediaCoverUrl = item => item && item.fileOrigin &&
-  (item.fileOrigin.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO
-    ? item.fileMedia && item.fileMedia.thumbnailUrl
-    : item.fileOrigin.previewUrl)
+  ((item.fileMedia && item.fileMedia.thumbnailUrl) || item.fileOrigin.previewUrl)
 
 create.Component(stores, {
   behaviors: [

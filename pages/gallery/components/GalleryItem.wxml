@@ -16,7 +16,7 @@
         lazy-load
         width="{{ imgWidth }}"
         height="{{ imgWidth }}"
-        src="{{ item.fileOrigin.fileType === FILE_TYPE.FILE_TYPE_OF_VIDEO ? item.fileMedia.thumbnailUrl : item.fileOrigin.previewUrl }}"
+        src="{{ (item.fileMedia && item.fileMedia.thumbnailUrl) || item.fileOrigin.previewUrl }}"
         fit="cover"
         radius="5px"
       />
