@@ -1,4 +1,5 @@
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -7,6 +8,7 @@
 
 .gallery-view-switch {
   position: relative;
+  z-index: 0;
   display: flex;
   width: 550rpx;
   height: 80rpx;
@@ -20,6 +22,7 @@
 
 .gallery-view-switch__indicator {
   position: absolute;
+  z-index: -1;
   top: 6rpx;
   left: 6rpx;
   width: calc((100% - 12rpx) / 2);

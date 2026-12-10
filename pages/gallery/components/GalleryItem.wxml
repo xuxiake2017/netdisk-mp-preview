@@ -8,7 +8,8 @@
       wx:key="key"
       class="gallery-item__img {{ selectedKeyMap[item.key] ? 'gallery-item__img--selected' : '' }}"
       style="{{ imgStyle }}"
-      data-img="{{ item }}"
+      data-file-key="{{ item.key }}"
+      bind:touchstart="{{ selectionMode ? 'onImgTouchStart' : '' }}"
       bind:tap="onImgClick"
       bind:longpress="onImgLongPress"
     >

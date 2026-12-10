@@ -1,15 +1,15 @@
 import dayjs from 'dayjs'
 import commonBehaviors from '../../common/behaviors/commonBehaviors'
+import photoSelection from '../../common/behaviors/photoSelection'
 import { DeleteRecycle, GetRecycleList, RestoreRecycle } from '../../api/recycle'
 import { RECYCLE_RESTORE_SUCCESS } from '../../common/events'
 import { FILE_TYPE } from '../../utils/fileUtils'
 
 const app = getApp()
-const MAX_SELECTION_COUNT = 100
 const DAY_MS = 24 * 60 * 60 * 1000
 
 Component({
-  behaviors: [commonBehaviors],
+  behaviors: [commonBehaviors, photoSelection],
   data: {
     customNavHeight: 0,
     items: [],
@@ -19,8 +19,6 @@ Component({
     loading: false,
     finished: false,
     refresherTriggered: false,
-    selectionMode: false,
-    selectedIds: [],
     selectedMap: {},
     operating: false,
     FILE_TYPE,
@@ -30,16 +28,33 @@ Component({
       this.loadList(true)
     },
   },
+  observers: {
+    selectedKeys (selectedKeys = []) {
+      const selectedMap = {}
+      selectedKeys.forEach(id => { selectedMap[id] = true })
+      this.setData({ selectedMap })
+    },
+  },
   methods: {
+    getPhotoTileSelector () {
+      return '.photo-selection-grid .recycle-item'
+    },
+    isPhotoSelectionBlocked () {
+      return this.data.operating
+    },
     onNavReady (e) {
       this.setData({ customNavHeight: e.detail.statusBarHeight + e.detail.navBarHeight })
     },
     async loadList (reset = false) {
-      if (this.data.loading) return
-      const pageNum = reset ? 1 : this.data.pageNum
+      if (this.data.loading && !reset) return
+      const requestId = (this.recycleListRequestId || 0) + 1
+      this.recycleListRequestId = requestId
+      const pageNum = reset ? 1 : this.data.pageNum + 1
       this.setData({ loading: true })
+      let loaded = false
       try {
         const result = await GetRecycleList({ pageNum, pageSize: this.data.pageSize })
+        if (requestId !== this.recycleListRequestId) return
         const pageInfo = result.data || {}
         const incoming = (pageInfo.list || []).map(item => this.normalizeItem(item))
         const items = reset ? incoming : this.data.items.concat(incoming)
@@ -49,10 +64,15 @@ Component({
           pageNum,
           finished: pageNum >= (pageInfo.pages || 0),
         })
+        loaded = true
       } catch (error) {
-        this.$toast(error.msg || '回收站加载失败')
+        if (requestId === this.recycleListRequestId) this.$toast(error.msg || '回收站加载失败')
       } finally {
-        this.setData({ loading: false, refresherTriggered: false })
+        if (requestId === this.recycleListRequestId) {
+          this.setData({ loading: false, refresherTriggered: false }, () => {
+            if (loaded && requestId === this.recycleListRequestId) this.refreshPhotoDragLayout()
+          })
+        }
       }
     },
     normalizeItem (item) {
@@ -81,22 +101,20 @@ Component({
       return Object.keys(map).sort((a, b) => b.localeCompare(a)).map(key => map[key])
     },
     async onRefresh () {
+      if (this.data.operating) return
       this.setData({ refresherTriggered: true })
       this.cancelSelection()
       await this.loadList(true)
     },
-    onLoadMore () {
-      if (this.data.loading || this.data.finished) return
-      this.setData({ pageNum: this.data.pageNum + 1 }, () => this.loadList())
-    },
-    onItemLongPress (e) {
-      const item = e.currentTarget.dataset.item
-      this.setData({ selectionMode: true }, () => this.toggleItem(item.recycleId))
+    onScrollToLower () {
+      if (this.data.loading || this.data.finished || this.data.operating) return
+      this.loadList()
     },
     onItemTap (e) {
       const item = e.currentTarget.dataset.item
+      if (this.data.operating || this.shouldIgnorePhotoTap(item.recycleId)) return
       if (this.data.selectionMode) {
-        this.toggleItem(item.recycleId)
+        this.toggleImageSelection(item.recycleId)
         return
       }
       if (item.fileType === FILE_TYPE.FILE_TYPE_OF_PIC && item.coverUrl) {
@@ -121,39 +139,25 @@ Component({
         })
       }
     },
-    toggleItem (recycleId) {
-      const selectedIds = this.data.selectedIds.slice()
-      const index = selectedIds.indexOf(recycleId)
-      if (index >= 0) {
-        selectedIds.splice(index, 1)
-      } else {
-        if (selectedIds.length >= MAX_SELECTION_COUNT) {
-          this.$toast(`一次最多选择${MAX_SELECTION_COUNT}项`)
-          return
-        }
-        selectedIds.push(recycleId)
-      }
-      const selectedMap = {}
-      selectedIds.forEach(id => { selectedMap[id] = true })
-      this.setData({ selectedIds, selectedMap, selectionMode: selectedIds.length > 0 })
-    },
-    cancelSelection () {
-      this.setData({ selectionMode: false, selectedIds: [], selectedMap: {} })
-    },
     restoreSelected () {
-      if (!this.data.selectedIds.length || this.data.operating) return
-      this.$showModal('恢复文件', `确认恢复选中的${this.data.selectedIds.length}项？`).then(() => {
+      if (!this.data.selectedKeys.length || this.data.operating) return
+      this.cancelPhotoDrag()
+      this.$showModal('恢复文件', `确认恢复选中的${this.data.selectedKeys.length}项？`).then(() => {
         this.runBatch('restore')
       }).catch(() => {})
     },
     deleteSelected () {
-      if (!this.data.selectedIds.length || this.data.operating) return
-      this.$showModal('彻底删除', `彻底删除后无法恢复，确认删除选中的${this.data.selectedIds.length}项？`).then(() => {
+      if (!this.data.selectedKeys.length || this.data.operating) return
+      this.cancelPhotoDrag()
+      this.$showModal('彻底删除', `彻底删除后无法恢复，确认删除选中的${this.data.selectedKeys.length}项？`).then(() => {
         this.runBatch('delete')
       }).catch(() => {})
     },
     async runBatch (action) {
-      const selected = this.data.items.filter(item => this.data.selectedMap[item.recycleId])
+      if (this.data.operating) return
+      const selectedIds = new Set(this.data.selectedKeys)
+      const selected = this.data.items.filter(item => selectedIds.has(item.recycleId))
+      if (!selected.length) return
       this.setData({ operating: true })
       wx.showLoading({ title: action === 'restore' ? '恢复中' : '删除中', mask: true })
       let successCount = 0

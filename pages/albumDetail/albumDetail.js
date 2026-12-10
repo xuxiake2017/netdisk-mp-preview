@@ -2,6 +2,7 @@ import { GetAlbumDetail, GetImgList } from '../../api/img'
 import { BatchDeleteFiles, DeleteFile, ReName } from '../../api/file'
 import { device } from '../../conf/index'
 import commonBehaviors from '../../common/behaviors/commonBehaviors'
+import photoSelection from '../../common/behaviors/photoSelection'
 import { behavior as computedBehavior } from 'miniprogram-computed'
 import { styleObj2StyleStr } from '../../utils/util'
 import { verifyFileName } from '../../utils/validate'
@@ -9,7 +10,6 @@ import { ALBUM_UPDATED, FILE_DELETE_SUCCESS, PHOTO_BATCH_MOVE_SUCCESS } from '..
 import { FILE_TYPE } from '../../utils/fileUtils'
 
 const app = getApp()
-const MAX_BATCH_OPERATION_COUNT = 100
 
 const mergeImageGroups = (currentGroups, nextGroups) => {
   const groups = [...currentGroups]
@@ -27,7 +27,7 @@ const mergeImageGroups = (currentGroups, nextGroups) => {
 }
 
 Component({
-  behaviors: [computedBehavior, commonBehaviors],
+  behaviors: [computedBehavior, commonBehaviors, photoSelection],
   data: {
     customNavHeight: 0,
     isAllPhotos: false,
@@ -45,8 +45,6 @@ Component({
     finished: false,
     refresherTriggered: false,
     windowWidth: 375,
-    selectionMode: false,
-    selectedKeys: [],
     deleting: false,
     albumPickerShow: false,
   },
@@ -164,6 +162,7 @@ Component({
       this.loadAlbumDetail()
     },
     resetAlbumDetail () {
+      this.cancelPhotoDrag()
       this.setData({
         imgList: [],
         allImgs: [],
@@ -220,16 +219,12 @@ Component({
       } finally {
         if (requestId === this.requestId) {
           this.requestPending = false
-          this.setData({ loading: false })
+          this.setData({ loading: false }, () => this.refreshPhotoDragLayout())
         }
       }
     },
     onImgClick (e) {
-      if (this.ignoredTap && this.ignoredTap.key === e.detail.key
-        && Date.now() < this.ignoredTap.expiresAt) {
-        this.ignoredTap = null
-        return
-      }
+      if (this.shouldIgnorePhotoTap(e.detail.key)) return
       if (this.data.selectionMode) {
         this.toggleImageSelection(e.detail.key)
         return
@@ -262,41 +257,9 @@ Component({
         .filter(Boolean)
       wx.previewImage({ current, urls, showmenu: true })
     },
-    onImgLongPress (e) {
-      if (this.data.deleting) return
-      const key = e.detail.key
-      this.ignoredTap = { key, expiresAt: Date.now() + 600 }
-      if (this.data.selectedKeys.includes(key)) return
-      if (this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
-        return
-      }
-      wx.vibrateShort()
-      this.setData({
-        selectionMode: true,
-        selectedKeys: [...this.data.selectedKeys, key],
-      })
-    },
-    toggleImageSelection (key) {
-      const isSelected = this.data.selectedKeys.includes(key)
-      if (!isSelected && this.data.selectedKeys.length >= MAX_BATCH_OPERATION_COUNT) {
-        this.$toast(`单次最多选择${MAX_BATCH_OPERATION_COUNT}个文件`)
-        return
-      }
-      const selectedKeys = isSelected
-        ? this.data.selectedKeys.filter(item => item !== key)
-        : [...this.data.selectedKeys, key]
-      this.setData({
-        selectionMode: selectedKeys.length > 0,
-        selectedKeys,
-      })
-    },
-    cancelSelection () {
-      if (this.data.deleting || this.data.albumPickerShow) return
-      this.setData({ selectionMode: false, selectedKeys: [] })
-    },
     showAlbumPicker () {
       if (!this.data.selectedKeys.length || this.data.deleting) return
+      this.cancelPhotoDrag()
       this.setData({ albumPickerShow: true })
     },
     hideAlbumPicker () {
@@ -316,6 +279,7 @@ Component({
     deleteSelectedImages () {
       const selectedKeys = [...this.data.selectedKeys]
       if (!selectedKeys.length || this.data.deleting) return
+      this.cancelPhotoDrag()
       this.$showModal('删除文件', `确认将选中的${selectedKeys.length}个文件移入回收站？`).then(async () => {
         this.setData({ deleting: true })
         wx.showLoading({ title: '删除中', mask: true })

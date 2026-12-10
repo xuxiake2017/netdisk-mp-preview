@@ -1,4 +1,4 @@
-<view class="photo-selection-bar">
+<view class="photo-selection-bar {{ anchorToContainer ? 'photo-selection-bar--contained' : '' }}">
   <view class="photo-selection-bar__action" bind:tap="onCancel">
     <van-icon name="cross" size="42rpx" />
     <text>取消</text>
