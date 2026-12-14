@@ -1,8 +1,16 @@
+import env from './wx-env';
+
+const BASE_API_MAP = {
+  develop: 'http://192.168.5.189:8282/netdisk',
+  trial: 'http://192.168.5.189:8282/netdisk',
+  release: 'http://192.168.5.189:8282/netdisk',
+}
+
 const CONFIG = {
-  BASE_API: 'http://192.168.5.189:8282/netdisk',
+  BASE_API: BASE_API_MAP[env],
   token: '',
   appid: 'wx14b170f0e0445918',
-  version: 'v2.1.0'
+  version: 'v2.2.0'
 }
 export const getToken = () => {
   if (CONFIG.token) {
