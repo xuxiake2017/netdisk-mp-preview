@@ -37,6 +37,14 @@ Component({
       type: String,
       value: '取消',
     },
+    confirmLoading: {
+      type: Boolean,
+      value: false,
+    },
+    confirmDisabled: {
+      type: Boolean,
+      value: false,
+    },
   },
 
   options: {

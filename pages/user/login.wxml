@@ -24,7 +24,8 @@
         limit="{{ 11 }}"
         placeholder="请输入手机号(未注册将直接注册)"
         left-icon="icon-shoji"
-        model:value="{{ phone }}"
+        value="{{ phone }}"
+        bind:input="onPhoneInput"
       ></login-field>
       <login-field
         type="number"
@@ -32,7 +33,8 @@
         placeholder="请输入短信验证码"
         left-icon="icon-yuechi"
         showRight
-        model:value="{{ smsCaptcha }}"
+        value="{{ smsCaptcha }}"
+        bind:input="onSmsCaptchaInput"
       >
         <van-button
           slot="right"
@@ -66,6 +68,8 @@
   title="{{ dialogTitle }}"
   show="{{ dialogShow }}"
   width="250px"
+  confirm-loading="{{ captchaVerifying }}"
+  confirm-disabled="{{ captchaVerifying }}"
   bind:confirm="onDialogConfirm"
   bind:cancel="onDialogCancel"
   bind:close="onDialogClose"

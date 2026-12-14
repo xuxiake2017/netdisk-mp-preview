@@ -49,14 +49,14 @@ Component({
    */
   methods: {
     onInput (e) {
-      this.$emit('input', e)
-      if (this.data.limit === -1) {
-        return
-      }
-      const value = e.detail.value
+      const inputValue = e.detail.value
+      const value = this.data.limit === -1
+        ? inputValue
+        : inputValue.slice(0, this.data.limit)
       this.setData({
-        value: value.slice(0, this.data.limit)
+        value
       })
+      this.triggerEvent('input', value)
     }
   }
 })

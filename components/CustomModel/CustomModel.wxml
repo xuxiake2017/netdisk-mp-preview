@@ -31,6 +31,8 @@
         size="large"
         custom-class="custom-model__confirm"
         class="u-flex-1"
+        loading="{{ confirmLoading }}"
+        disabled="{{ confirmDisabled || confirmLoading }}"
         bind:tap="onConfirm"
       >
         {{ confirmButtonText }}

@@ -3,8 +3,9 @@
     <text class="u-m-l-10 u-m-r-10 iconfont {{ leftIcon }}"></text>
   </view>
   <input
-    model:value="{{ value }}"
+    value="{{ value }}"
     type="{{ type }}"
+    maxlength="{{ limit }}"
     class="login-field__control"
     placeholder-class="login-field__control-placeholder"
     placeholder="{{ placeholder }}"
