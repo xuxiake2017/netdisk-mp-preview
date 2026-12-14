@@ -1,5 +1,19 @@
 <view class="login-container">
-  <view class="icon-svg svg__login-bg login-bg"></view>
+  <view class="login-hero" aria-hidden="true">
+    <view class="login-hero__glow login-hero__glow--left"></view>
+    <view class="login-hero__glow login-hero__glow--right"></view>
+    <view class="login-hero__card login-hero__card--back"></view>
+    <view class="login-hero__card login-hero__card--middle"></view>
+    <view class="login-hero__card login-hero__card--main">
+      <view class="login-hero__photo-grid">
+        <image mode="aspectFill" src="/static/guest_album_all.jpg" />
+        <image mode="aspectFill" src="/static/guest_album_family.jpg" />
+        <image mode="aspectFill" src="/static/guest_album_trip.jpg" />
+        <image mode="aspectFill" src="/static/guest_album_pet.jpg" />
+      </view>
+    </view>
+    <view class="login-hero__upload"><van-icon name="upgrade" size="48rpx" color="#fff" /></view>
+  </view>
   <view class="u-p-40 u-m-t-30 login-control">
     <view class="login-control__title">
       欢迎登录
@@ -43,6 +57,7 @@
           loading-text="登录中..."
           bind:click="login"
         >登录</van-button>
+        <view class="login-control__experience" bind:tap="backToExperience">暂不登录，继续体验</view>
       </view>
     </view>
   </view>

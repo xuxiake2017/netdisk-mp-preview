@@ -26,8 +26,6 @@ Component({ // 使用 Component 构造器构造页面
    * 页面的初始数据
    */
   data: {
-    // 微信获取的用户信息
-    userInfo: {},
     // 对话框标题
     dialogTitle: '输入验证码',
     // 对话框是否显示
@@ -89,27 +87,7 @@ Component({ // 使用 Component 构造器构造页面
       this.setData({
         loginLoading: true,
       })
-      if (Object.keys(this.data.userInfo).length === 0) {
-        wx.getUserProfile({
-          desc: '用于完善用户信息', // 声明获取用户个人信息后的用途，后续会展示在弹窗中，请谨慎填写
-          success: (res) => {
-            this.setData({
-              userInfo: {
-                ...res.userInfo,
-              },
-            })
-            this.loginAndRegister()
-          },
-          fail: (err) => {
-            this.setData({
-              loginLoading: false,
-            })
-            this.$toast('您拒绝了授权')
-          }
-        })
-      } else {
-        this.loginAndRegister()
-      }
+      this.loginAndRegister()
     },
     loginAndRegister () {
       wx.login({
@@ -119,8 +97,7 @@ Component({ // 使用 Component 构造器构造页面
               code: res.code,
               uuid: this.data.loginAndRegisterParam.uuid,
               smsCaptcha: this.data.smsCaptcha,
-              phone: this.data.phone,
-              wechatUserInfo: this.data.userInfo
+              phone: this.data.phone
             }
             try {
               const res = await LoginAndRegister(params)
@@ -161,6 +138,15 @@ Component({ // 使用 Component 构造器构造页面
           this.$toast(error.errMsg || '登录失败！')
         },
       })
+    },
+    backToExperience () {
+      if (getCurrentPages().length > 1) {
+        wx.navigateBack()
+      } else {
+        wx.reLaunch({
+          url: '/pages/IndexPage/IndexPage'
+        })
+      }
     },
     // 获取验证码
     async getCaptcha () {

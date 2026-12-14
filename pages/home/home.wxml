@@ -56,6 +56,7 @@
 </block>
 <no-auth
   wx:else
+  scene="home"
 />
 <file-opt-popup
   show="{{ show }}"

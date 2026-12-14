@@ -71,7 +71,9 @@ create.Component(stores, {
   },
   lifetimes: {
     attached () {
-      this.GetImgListWrap()
+      if (GlobalStore.data.isAuth === true) {
+        this.GetImgListWrap()
+      }
       this.setData({
         windowWidth: device.windowWidth
       })

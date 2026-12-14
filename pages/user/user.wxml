@@ -53,4 +53,5 @@
 </block>
 <no-auth
   wx:else
+  scene="user"
 />

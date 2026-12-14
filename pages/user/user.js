@@ -36,7 +36,9 @@ create.Component(stores, {
   },
   lifetimes: {
     attached () {
-      this.GetDetailWrap()
+      if (GlobalStore.data.isAuth === true) {
+        this.GetDetailWrap()
+      }
       this.userDataChangedHandler = () => {
         this.GetDetailWrap()
       }

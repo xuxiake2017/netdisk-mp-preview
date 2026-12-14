@@ -1,17 +1,82 @@
-<view class="full-w u-p-t-40 u-p-l-30 u-p-r-30">
-  <view class="no-auth-top">
-    <view class="icon-svg svg__no-auth-bg no-auth-img"></view>
-    <view class="no-auth-desc">
-      登录后享受快捷的本地照片备份服务
+<scroll-view class="guest-scroll" scroll-y show-scrollbar="{{ false }}">
+  <view class="guest-page">
+    <view class="guest-hero">
+      <view class="guest-hero__visual" aria-hidden="true">
+        <view class="guest-hero__halo guest-hero__halo--left"></view>
+        <view class="guest-hero__halo guest-hero__halo--right"></view>
+        <view class="guest-hero__phone">
+          <view class="guest-hero__speaker"></view>
+          <view class="guest-hero__photos">
+            <view class="guest-hero__photo"><image class="guest-hero__photo-image" mode="aspectFill" src="/static/guest_album_all.jpg" /></view>
+            <view class="guest-hero__photo"><image class="guest-hero__photo-image" mode="aspectFill" src="/static/guest_album_family.jpg" /></view>
+            <view class="guest-hero__photo"><image class="guest-hero__photo-image" mode="aspectFill" src="/static/guest_album_trip.jpg" /></view>
+            <view class="guest-hero__photo"><image class="guest-hero__photo-image" mode="aspectFill" src="/static/guest_album_pet.jpg" /></view>
+          </view>
+        </view>
+        <view class="guest-hero__float guest-hero__float--cloud"><van-icon name="upgrade" size="46rpx" color="#fff" /></view>
+        <view class="guest-hero__float guest-hero__float--folder"><van-icon name="apps-o" size="48rpx" color="#fff" /></view>
+      </view>
+      <view class="guest-hero__eyebrow">我的照片墙</view>
+      <view class="guest-hero__title" wx:if="{{ scene === 'home' }}">照片和文件，随时整理</view>
+      <view class="guest-hero__title" wx:elif="{{ scene === 'gallery' }}">按时间浏览你的回忆</view>
+      <view class="guest-hero__title" wx:else>安全保存你的个人空间</view>
+      <view class="guest-hero__desc">无需登录即可浏览功能，登录后再备份自己的内容</view>
+    </view>
+
+    <view class="guest-demo" wx:if="{{ scene === 'home' }}">
+      <view class="guest-section-title">文件管理体验</view>
+      <view class="guest-file-row">
+        <view class="guest-file-icon guest-file-icon--folder"><van-icon name="apps-o" size="44rpx" /></view>
+        <view class="guest-file-info"><view>旅行照片</view><text>文件夹 · 128 项</text></view>
+        <van-icon name="arrow" color="#b7b9c0" />
+      </view>
+      <view class="guest-file-row">
+        <view class="guest-file-icon guest-file-icon--photo"><van-icon name="photo-o" size="42rpx" /></view>
+        <view class="guest-file-info"><view>春日相册.jpg</view><text>图片 · 支持在线预览</text></view>
+      </view>
+      <view class="guest-file-row">
+        <view class="guest-file-icon guest-file-icon--video"><van-icon name="play-circle-o" size="42rpx" /></view>
+        <view class="guest-file-info"><view>旅行片段.mp4</view><text>视频 · 自动生成封面</text></view>
+      </view>
+    </view>
+
+    <view class="guest-demo" wx:elif="{{ scene === 'gallery' }}">
+      <view class="guest-section-title">相册浏览体验</view>
+      <view class="guest-album-grid">
+        <view class="guest-album-card">
+          <view class="guest-album-cover"><image class="guest-album-cover__image" mode="aspectFill" src="/static/guest_album_all.jpg" /></view>
+          <view class="guest-album-name">全部照片</view><text>按拍摄时间归档</text>
+        </view>
+        <view class="guest-album-card">
+          <view class="guest-album-cover"><image class="guest-album-cover__image" mode="aspectFill" src="/static/guest_album_trip.jpg" /></view>
+          <view class="guest-album-name">旅行</view><text>照片与视频</text>
+        </view>
+        <view class="guest-album-card">
+          <view class="guest-album-cover"><image class="guest-album-cover__image" mode="aspectFill" src="/static/guest_album_family.jpg" /></view>
+          <view class="guest-album-name">家人</view><text>四图相册封面</text>
+        </view>
+        <view class="guest-album-card">
+          <view class="guest-album-cover"><image class="guest-album-cover__image" mode="aspectFill" src="/static/guest_album_pet.jpg" /></view>
+          <view class="guest-album-name">日常</view><text>长按批量管理</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="guest-demo" wx:else>
+      <view class="guest-section-title">登录后可使用</view>
+      <view class="guest-feature"><van-icon name="upgrade" size="40rpx" color="#566cf6" /><view><text>备份照片和视频</text><view>保存原文件，自动生成预览图</view></view></view>
+      <view class="guest-feature"><van-icon name="apps-o" size="40rpx" color="#566cf6" /><view><text>整理个人相册</text><view>移动、重命名和批量管理</view></view></view>
+      <view class="guest-feature"><van-icon name="delete-o" size="40rpx" color="#566cf6" /><view><text>回收站保护</text><view>误删内容可在有效期内恢复</view></view></view>
+    </view>
+
+    <view class="guest-login">
+      <van-button
+        size="large"
+        color="linear-gradient(to right, #4bb0ff, #6149f6)"
+        round
+        bind:click="onLogin"
+      >登录后开始使用</van-button>
+      <view class="guest-login__tip">登录由你主动选择，头像和昵称可在个人资料中按需设置</view>
     </view>
   </view>
-  <view class="u-m-t-40 u-m-l-40 u-m-r-40">
-    <van-button
-      size="large"
-      color="linear-gradient(to right, #4bb0ff, #6149f6)"
-      icon="wechat"
-      round
-      bind:click="onLogin"
-    >授权登录</van-button>
-  </view>
-</view>
+</scroll-view>

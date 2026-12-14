@@ -88,7 +88,7 @@ create.Component(stores, {
 
   lifetimes: {
     attached () {
-      if (app.globalData.inited) {
+      if (app.globalData.inited && GlobalStore.data.isAuth === true) {
         this.setOrderByIndex()
         this.getFileList()
       }

@@ -1,6 +1,6 @@
 import EventEmitter2 from 'eventemitter2'
 const { FILE_TYPE } = require('./utils/fileUtils')
-import { setToken } from './conf/index';
+import { getToken, setToken } from './conf/index';
 import { AutoLogin } from './api/user';
 import Toast from './common/behaviors/Toast';
 import { AUTO_LOGIN_COMPLATE } from './common/events';
@@ -33,29 +33,36 @@ App({
   }),
   onLaunch: async function () {
     this.$toast = Toast
+    let loadingShown = false
     try {
-      const { code, errMsg } = await wx.login()
-      if (!code) {
-        throw new Error(errMsg || '登录失败！')
-      }
-      const params = {
-        code,
-      }
-      wx.showLoading({
-        title: '加载中',
-      })
       this.globalData.orderBy = await this.getOrderBy()
-      const { data: token } = await AutoLogin(params)
-      await setToken(token)
-      GlobalStore.data.isAuth = true
-      this.emitter.emit(AUTO_LOGIN_COMPLATE)
+      const storedToken = await getToken()
+      if (storedToken) {
+        const { code, errMsg } = await wx.login()
+        if (!code) {
+          throw new Error(errMsg || '登录失败！')
+        }
+        wx.showLoading({
+          title: '加载中',
+        })
+        loadingShown = true
+        const { data: token } = await AutoLogin({ code })
+        await setToken(token)
+        GlobalStore.data.isAuth = true
+        this.emitter.emit(AUTO_LOGIN_COMPLATE)
+      } else {
+        // 首次访问直接进入游客体验，不触发登录或用户信息授权。
+        GlobalStore.data.isAuth = false
+      }
     } catch (error) {
       if (!error.handled) {
         this.$toast(error.msg || error.errMsg || error.message || '登录失败！')
       }
       GlobalStore.data.isAuth = false
     } finally {
-      wx.hideLoading()
+      if (loadingShown) {
+        wx.hideLoading()
+      }
       this.globalData.inited = true
       GlobalStore.update()
     }
